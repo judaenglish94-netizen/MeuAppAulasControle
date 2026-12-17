@@ -220,10 +220,10 @@
                   <button onclick="changeMonth(1)" class="w-7 h-7 rounded-lg hover:bg-blue-50 font-bold text-[#0a2463]">▼</button>
                 </div>
               </div>
-              <div class="grid grid-cols-7 text-center text-[11px] font-bold text-red-600 mb-1">
-                <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+              <div class="grid grid-cols-6 text-center text-[11px] font-bold text-red-600 mb-1">
+                <span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
               </div>
-              <div id="p-cal-grid" class="grid grid-cols-7 gap-1"></div>
+              <div id="p-cal-grid" class="grid grid-cols-6 gap-1"></div>
               <div class="flex flex-wrap gap-3 mt-3 pt-2 border-t border-slate-200 text-[10px] text-slate-700 font-semibold">
                 <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#dbeafe] border border-[#0a2463] inline-block"></i> Dia de aula</span>
                 <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#dc2626] inline-block"></i> Hoje</span>
@@ -344,8 +344,7 @@
               </div>
               <div>
                 <p class="text-xs text-white/85 mb-1.5 font-semibold">Dias de aula na semana (terça e quinta indisponíveis):</p>
-                <div class="grid grid-cols-7 gap-1 text-xs font-semibold">
-                  <label class="text-center bg-white/10 border border-white/30 rounded-lg py-1.5 cursor-pointer"><input type="checkbox" name="wk" value="0" class="mr-0.5 accent-red-600"/>D</label>
+                <div class="grid grid-cols-6 gap-1 text-xs font-semibold">
                   <label class="text-center bg-white/10 border border-white/30 rounded-lg py-1.5 cursor-pointer"><input type="checkbox" name="wk" value="1" class="mr-0.5 accent-red-600"/>S</label>
                   <label class="text-center bg-white/5 border border-white/15 rounded-lg py-1.5 opacity-35 line-through cursor-not-allowed" title="Terça indisponível"><input type="checkbox" name="wk" value="2" disabled class="mr-0.5"/>T</label>
                   <label class="text-center bg-white/10 border border-white/30 rounded-lg py-1.5 cursor-pointer"><input type="checkbox" name="wk" value="3" class="mr-0.5 accent-red-600"/>Q</label>
@@ -386,7 +385,7 @@
                 </div>
               </div>
               <p class="text-[11px] text-white/80">Semana atual (terça e quinta bloqueadas) — clique no dia disponível:</p>
-              <div id="adm-week-grid" class="grid grid-cols-7 gap-1.5 text-center"></div>
+              <div id="adm-week-grid" class="grid grid-cols-6 gap-1.5 text-center"></div>
               <div class="pt-3 border-t border-white/25 space-y-2">
                 <textarea id="adm-feedback-input" rows="2" placeholder="Escrever relatório rápido para o pai..." class="w-full bg-white/10 border border-white/35 rounded-xl px-3 py-2 text-xs text-white placeholder-white/60 focus:outline-none focus:border-white"></textarea>
                 <button onclick="sendFeedback()" class="btn-red w-full py-2.5 rounded-xl text-xs font-bold">Enviar Relatório</button>
@@ -447,7 +446,7 @@
     <div class="card-flag w-full max-w-sm rounded-2xl p-6 space-y-4 text-center">
       <h3 class="text-lg font-extrabold text-white">Excluir Cadastro?</h3>
       <p id="delete-modal-text" class="text-xs text-white/85 leading-relaxed">
-        Tem certeza que deseja excluir este aluno? Todas as aulas, pagamentos e relatórios vinculados serão removidos.
+        Tem certeza que deseja excluir este aluno? Todas as aulas, pagamentos, relatórios e o login vinculados serão removidos.
       </p>
       <div class="grid grid-cols-2 gap-2.5">
         <button onclick="closeModal('modal-delete')" class="btn-red py-2.5 rounded-xl font-bold text-xs opacity-90">Cancelar</button>
@@ -534,15 +533,15 @@
     const ADMIN_WHATSAPP = '5579999719946';
     const PIX_COPIA_E_COLA = '00020126450014br.gov.bcb.pix0123judamatheus94@gmail.com5204000053039865802BR5925JUDA MATHEUS BRITO DA SIL6007ARACAJU62070503***6304B7BD';
 
-    // Dias da semana bloqueados globalmente: 2 = Terça, 4 = Quinta
-    const UNAVAILABLE_WEEKDAYS = [2, 4];
+    // Dias da semana bloqueados globalmente: 0 = Domingo (oculto), 2 = Terça, 4 = Quinta
+    const UNAVAILABLE_WEEKDAYS = [0, 2, 4];
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     const sbTemp = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: { persistSession: false, autoRefreshToken: false }
     });
 
-    // ======== NOTIFICAÇÕES ESTILIZADAS (SEM alert() NATIVO) ========
+    // ======== NOTIFICAÇÕES ESTILIZADAS ========
     function notify(msg, type = 'info') {
       const container = document.getElementById('toast-container');
       const el = document.createElement('div');
@@ -797,15 +796,21 @@
     function renderParentCalendar() {
       const y = calDate.getFullYear(), m = calDate.getMonth();
       document.getElementById('cal-month-label').textContent = calDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-      const first = new Date(y, m, 1).getDay();
+      const firstDayWd = new Date(y, m, 1).getDay(); // 0=Dom, 1=Seg ... 6=Sab
       const days = new Date(y, m + 1, 0).getDate();
       const todayIso = new Date().toISOString().slice(0,10);
       const grid = document.getElementById('p-cal-grid');
       grid.innerHTML = '';
-      for (let i = 0; i < first; i++) grid.innerHTML += `<div class="cal-day muted"></div>`;
+
+      // Offset alinhado à Segunda-feira (grade de 6 colunas: Seg a Sáb)
+      const offset = firstDayWd === 0 ? 0 : firstDayWd - 1;
+      for (let i = 0; i < offset; i++) grid.innerHTML += `<div class="cal-day muted"></div>`;
+
       for (let d = 1; d <= days; d++) {
         const dt = new Date(y, m, d);
         const wd = dt.getDay();
+        if (wd === 0) continue; // Domingo não aparece no calendário
+
         const iso = dt.toISOString().slice(0,10);
         const isUnavailable = UNAVAILABLE_WEEKDAYS.includes(wd);
         const isClass = !isUnavailable && currentStudent.weekdays.includes(wd);
@@ -824,7 +829,7 @@
 
     function openCancelModal(iso) {
       const wd = new Date(iso + 'T12:00:00').getDay();
-      if (UNAVAILABLE_WEEKDAYS.includes(wd)) return notify('Terças e quintas estão indisponíveis.', 'info');
+      if (UNAVAILABLE_WEEKDAYS.includes(wd)) return notify('Este dia está indisponível.', 'info');
       selectedCancelDate = iso;
       document.getElementById('cancel-date-label').textContent = 'Data da aula: ' + iso.split('-').reverse().join('/');
       const diffHours = (new Date(iso + 'T12:00:00') - new Date()) / 36e5;
@@ -983,7 +988,7 @@
       const start = new Date(now); start.setDate(now.getDate() - now.getDay());
       const names = ['D','S','T','Q','Q','S','S'];
       let html = '';
-      for (let i = 0; i < 7; i++) {
+      for (let i = 1; i <= 6; i++) { // De segunda (1) a sábado (6) — domingo oculto
         const d = new Date(start); d.setDate(start.getDate() + i);
         const iso = d.toISOString().slice(0,10);
         const isUnavailable = UNAVAILABLE_WEEKDAYS.includes(i);
@@ -1007,7 +1012,7 @@
       const st = db.students.find(s => s.id === admSelectedStudentId);
       if (!st) return;
       document.getElementById('delete-modal-text').textContent =
-        `Tem certeza que deseja excluir o cadastro de "${st.studentName}" (Resp.: ${st.parentName})? Todas as aulas, pagamentos e relatórios vinculados serão removidos.`;
+        `Tem certeza que deseja excluir o cadastro de "${st.studentName}" (Resp.: ${st.parentName})? Todas as aulas, pagamentos, relatórios e o login vinculados serão removidos.`;
       openModal('modal-delete');
     }
 
@@ -1017,7 +1022,10 @@
       const btn = document.getElementById('btn-confirm-delete');
       btn.disabled = true; btn.textContent = 'Excluindo...';
 
-      const { error } = await sb.from('students').delete().eq('id', st.id);
+      const { error } = await sb.rpc('admin_delete_student_full', {
+        p_student_id: st.id
+      });
+
       btn.disabled = false; btn.textContent = 'Sim, Excluir';
       closeModal('modal-delete');
 
@@ -1027,12 +1035,12 @@
       document.getElementById('adm-student-detail').classList.add('hidden');
       await loadAllStudentsAdmin();
       renderAdmin();
-      notify(`Cadastro de "${st.studentName}" excluído com sucesso.`, 'success');
+      notify(`Cadastro e login de "${st.studentName}" excluídos do banco!`, 'success');
     }
 
     function openAdmLessonModal(iso) {
       const wd = new Date(iso + 'T12:00:00').getDay();
-      if (UNAVAILABLE_WEEKDAYS.includes(wd)) return notify('Terças e quintas estão indisponíveis.', 'info');
+      if (UNAVAILABLE_WEEKDAYS.includes(wd)) return notify('Este dia está indisponível.', 'info');
       admSelectedLessonDate = iso;
       document.getElementById('adm-lesson-date-lbl').textContent = iso.split('-').reverse().join('/');
       openModal('modal-adm-lesson');
