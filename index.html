@@ -84,7 +84,6 @@
 
   <!-- ============ TELA INICIAL ============ -->
   <section id="view-landing" class="bg-hero min-h-screen flex flex-col justify-end items-center px-5 pb-10 relative">
-    <!-- Zona secreta: 3 cliques no livro para abrir login ADM -->
     <div id="secret-book-zone" title=""></div>
 
     <div class="w-full max-w-sm text-center z-20 space-y-5">
@@ -97,7 +96,6 @@
         Log in
       </button>
 
-      <!-- Botões PWA Android / iOS -->
       <div class="grid grid-cols-2 gap-3 pt-1">
         <button id="btn-install-android" onclick="installAndroidPWA()" class="glass py-3 px-3 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold text-white hover:bg-white/10 transition">
           <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="currentColor">
@@ -130,7 +128,6 @@
     </header>
 
     <main class="max-w-md mx-auto px-4 pt-5 space-y-4">
-      <!-- Perfil em destaque -->
       <div class="glass rounded-2xl p-5 space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div>
@@ -272,7 +269,7 @@
             <span class="w-9 h-9 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold">＋</span>
             <div>
               <p class="font-bold text-white text-sm">Cadastrar Responsável / Aluno</p>
-              <p class="text-[11px] text-slate-400">Senha, pacote, vencimento e dias de aula</p>
+              <p class="text-[11px] text-slate-400">Cria o login real no Supabase</p>
             </div>
           </div>
           <svg class="w-5 h-5 text-slate-400 chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
@@ -283,7 +280,7 @@
             <input id="new-student" required placeholder="Nome do aluno(a)" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-400" />
             <div class="grid grid-cols-2 gap-2.5">
               <input id="new-email" type="email" required placeholder="E-mail (login)" class="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-400" />
-              <input id="new-pass" type="text" required placeholder="Senha de acesso" class="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-400" />
+              <input id="new-pass" type="text" required minlength="6" placeholder="Senha (mín. 6)" class="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-400" />
             </div>
             <div class="grid grid-cols-2 gap-2.5">
               <input id="new-value" type="number" step="0.01" required placeholder="Valor do pacote (R$)" class="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-400" />
@@ -301,7 +298,7 @@
                 <label class="text-center bg-white/5 rounded-lg py-1.5 cursor-pointer"><input type="checkbox" name="wk" value="6" class="mr-0.5"/>S</label>
               </div>
             </div>
-            <button type="submit" class="btn-primary w-full py-3 rounded-xl font-bold text-white">Salvar Cadastro</button>
+            <button id="btn-save-student" type="submit" class="btn-primary w-full py-3 rounded-xl font-bold text-white">Salvar Cadastro</button>
           </form>
         </div>
       </div>
@@ -365,7 +362,6 @@
   </section>
 
   <!-- ============ MODAIS ============ -->
-  <!-- Login Modal -->
   <div id="modal-login" class="modal-backdrop hidden">
     <div class="glass w-full max-w-sm rounded-2xl p-6 space-y-4">
       <div class="flex justify-between items-center">
@@ -381,7 +377,6 @@
     </div>
   </div>
 
-  <!-- iOS Install Modal -->
   <div id="modal-ios" class="modal-backdrop hidden">
     <div class="glass w-full max-w-sm rounded-2xl p-6 space-y-4 text-center">
       <h3 class="text-lg font-extrabold text-white">Instalar no iPhone (iOS)</h3>
@@ -395,7 +390,6 @@
     </div>
   </div>
 
-  <!-- Termo de Compromisso (Primeiro Acesso) -->
   <div id="modal-terms" class="modal-backdrop hidden">
     <div class="glass w-full max-w-md rounded-2xl p-5 space-y-3 max-h-[90vh] overflow-y-auto">
       <h3 class="text-lg font-extrabold text-white">Termo de Compromisso e Regras</h3>
@@ -414,7 +408,6 @@
     </div>
   </div>
 
-  <!-- Ver Regras (somente leitura) -->
   <div id="modal-terms-view" class="modal-backdrop hidden">
     <div class="glass w-full max-w-md rounded-2xl p-5 space-y-3">
       <div class="flex justify-between items-center">
@@ -426,7 +419,6 @@
     </div>
   </div>
 
-  <!-- Desmarcar Aula Modal (Pai) -->
   <div id="modal-cancel" class="modal-backdrop hidden">
     <div class="glass w-full max-w-sm rounded-2xl p-5 space-y-3">
       <div class="flex justify-between items-center">
@@ -444,7 +436,6 @@
     </div>
   </div>
 
-  <!-- Marcar Aula ADM Modal -->
   <div id="modal-adm-lesson" class="modal-backdrop hidden">
     <div class="glass w-full max-w-sm rounded-2xl p-5 space-y-3 text-center">
       <h3 class="text-base font-bold text-white">Registrar Aula</h3>
@@ -465,7 +456,11 @@
     const PIX_EMAIL = 'judamatheus94@gmail.com';
     const PIX_COPIA_E_COLA = '00020126450014br.gov.bcb.pix0123judamatheus94@gmail.com5204000053039865802BR5925JUDA MATHEUS BRITO DA SIL6007ARACAJU62070503***6304B7BD';
 
-    const sb = (SUPABASE_URL && SUPABASE_ANON_KEY) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    // Cliente isolado para criar usuários pais sem derrubar a sessão do ADM
+    const sbTemp = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
 
     // ======== PWA & INSTALL ========
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -485,21 +480,8 @@
       if (bookClicks >= 3) { bookClicks = 0; openLoginModal('admin'); }
     });
 
-    // ======== ESTADO DEMO LOCAL (PERSISTIDO) ========
-    const STORAGE_KEY = 'teacher_juda_demo_v1';
-    const defaultDB = {
-      students: [{
-        id: 'st-1', parentName: 'Carlos Mendes', studentName: 'Lucas Mendes',
-        email: 'pai@exemplo.com', pass: '123456', packageValue: 320, dueDay: 10,
-        weekdays: [2, 4], termsAccepted: false, termsAcceptedAt: null,
-        lessons: {},
-        payments: [{ id: 'pay-1', month: '2026-12', amount: 320, status: 'paid', paidAt: '2026-12-10T14:25:00' }],
-        feedbacks: [{ date: '2026-12-12', text: 'Ótima evolução na pronúncia e no vocabulário do dia a dia!' }]
-      }]
-    };
-    let db = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || defaultDB;
-    function saveDB() { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
-
+    // ======== ESTADO EM MEMÓRIA (CARREGADO DO SUPABASE) ========
+    let db = { students: [] };
     let loginRole = 'parent';
     let currentStudent = null;
     let calDate = new Date();
@@ -523,7 +505,43 @@
     function fmtMoney(v) { return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
     function monthLabel(iso) { const [y,m] = iso.split('-'); return `${m}/${y}`; }
 
-    // ======== LOGIN / LOGOUT (COM ATALHO juda -> juda@adm.com) ========
+    // ======== CARREGAR DADOS DO SUPABASE ========
+    async function loadStudentDetails(stRow, parentName) {
+      const [{ data: lessonsData }, { data: paymentsData }, { data: feedbacksData }] = await Promise.all([
+        sb.from('lessons').select('*').eq('student_id', stRow.id),
+        sb.from('payments').select('*').eq('student_id', stRow.id).order('month', { ascending: false }),
+        sb.from('feedbacks').select('*').eq('student_id', stRow.id).order('created_at', { ascending: false })
+      ]);
+      const lessonsMap = {};
+      (lessonsData || []).forEach(l => {
+        lessonsMap[l.lesson_date] = { status: l.status, reason: l.reason, isHealth: l.is_health, at: l.created_at };
+      });
+      return {
+        id: stRow.id,
+        parentId: stRow.parent_id,
+        parentName: parentName || 'Responsável',
+        studentName: stRow.student_name,
+        packageValue: Number(stRow.package_value),
+        dueDay: stRow.payment_due_day,
+        weekdays: stRow.class_weekdays || [1, 3],
+        termsAccepted: !!stRow.terms_accepted,
+        termsAcceptedAt: stRow.terms_accepted_at,
+        lessons: lessonsMap,
+        payments: (paymentsData || []).map(p => ({ id: p.id, month: p.month, amount: Number(p.amount), status: p.status, paidAt: p.paid_at })),
+        feedbacks: (feedbacksData || []).map(f => ({ date: f.feedback_date, text: f.text }))
+      };
+    }
+
+    async function loadAllStudentsAdmin() {
+      const { data: stRows, error } = await sb.from('students').select('*').order('student_name');
+      if (error) { alert('Erro ao carregar alunos: ' + error.message); return; }
+      const { data: profiles } = await sb.from('profiles').select('id, full_name');
+      const pMap = {};
+      (profiles || []).forEach(p => { pMap[p.id] = p.full_name; });
+      db.students = await Promise.all((stRows || []).map(r => loadStudentDetails(r, pMap[r.parent_id])));
+    }
+
+    // ======== LOGIN / LOGOUT ========
     async function handleLogin(e) {
       e.preventDefault();
       let email = document.getElementById('login-email').value.trim().toLowerCase();
@@ -531,55 +549,43 @@
       if (email === 'juda') email = 'juda@adm.com';
       closeModal('modal-login');
 
-      if (sb) {
-        const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
-        if (error) return alert('Login inválido: ' + error.message);
+      const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+      if (error) return alert('Login inválido: ' + error.message);
 
-        const { data: profile } = await sb
-          .from('profiles')
-          .select('role, full_name')
-          .eq('id', data.user.id)
-          .single();
+      const { data: profile } = await sb
+        .from('profiles')
+        .select('role, full_name')
+        .eq('id', data.user.id)
+        .single();
 
-        if (loginRole === 'admin') {
-          if (profile?.role !== 'admin') {
-            await sb.auth.signOut();
-            return alert('Acesso negado: este usuário não é administrador.');
-          }
-          document.getElementById('view-landing').classList.add('hidden');
-          document.getElementById('view-admin').classList.remove('hidden');
-          renderAdmin();
-          return;
+      if (loginRole === 'admin') {
+        if (profile?.role !== 'admin') {
+          await sb.auth.signOut();
+          return alert('Acesso negado: este usuário não é administrador.');
         }
-
-        const { data: st } = await sb
-          .from('students')
-          .select('*')
-          .eq('parent_id', data.user.id)
-          .single();
-
-        if (!st) return alert('Nenhum aluno vinculado a este responsável.');
-        currentStudent = {
-          id: st.id,
-          parentName: profile.full_name,
-          studentName: st.student_name,
-          packageValue: Number(st.package_value),
-          dueDay: st.payment_due_day,
-          weekdays: st.class_weekdays || [1, 3],
-          termsAccepted: st.terms_accepted,
-          termsAcceptedAt: st.terms_accepted_at,
-          lessons: {}, payments: [], feedbacks: []
-        };
         document.getElementById('view-landing').classList.add('hidden');
-        document.getElementById('view-parent').classList.remove('hidden');
-        renderParent();
-        if (!currentStudent.termsAccepted) openModal('modal-terms');
+        document.getElementById('view-admin').classList.remove('hidden');
+        await loadAllStudentsAdmin();
+        renderAdmin();
         return;
       }
+
+      const { data: stRow } = await sb
+        .from('students')
+        .select('*')
+        .eq('parent_id', data.user.id)
+        .single();
+
+      if (!stRow) return alert('Nenhum aluno vinculado a este responsável.');
+      currentStudent = await loadStudentDetails(stRow, profile?.full_name);
+      document.getElementById('view-landing').classList.add('hidden');
+      document.getElementById('view-parent').classList.remove('hidden');
+      renderParent();
+      if (!currentStudent.termsAccepted) openModal('modal-terms');
     }
 
     function logout() {
-      if (sb) sb.auth.signOut();
+      sb.auth.signOut();
       currentStudent = null;
       document.getElementById('view-parent').classList.add('hidden');
       document.getElementById('view-admin').classList.add('hidden');
@@ -587,11 +593,16 @@
     }
 
     // ======== TERMO DE ACEITE + WHATSAPP + PDF ========
-    function acceptTerms() {
+    async function acceptTerms() {
       const now = new Date().toISOString();
+      const { error } = await sb.from('students').update({
+        terms_accepted: true,
+        terms_accepted_at: now
+      }).eq('id', currentStudent.id);
+      if (error) return alert('Erro ao salvar aceite: ' + error.message);
+
       currentStudent.termsAccepted = true;
       currentStudent.termsAcceptedAt = now;
-      saveDB();
       closeModal('modal-terms');
       renderParent();
       const dt = new Date(now).toLocaleString('pt-BR');
@@ -675,14 +686,16 @@
         ? st.feedbacks.map(f => `<div class="bg-white/5 rounded-xl p-3 border border-white/5"><p class="text-[10px] text-[#d4af37] font-semibold mb-1">${f.date}</p><p>${f.text}</p></div>`).join('')
         : '<p class="text-slate-400">Nenhum relatório ainda.</p>';
 
-      document.getElementById('p-payment-history').innerHTML = st.payments.map(p => `
+      document.getElementById('p-payment-history').innerHTML = st.payments.length
+        ? st.payments.map(p => `
         <div class="bg-white/5 rounded-xl p-3 flex items-center justify-between border border-white/5">
           <div>
             <p class="text-xs font-bold text-white">${monthLabel(p.month)} — ${fmtMoney(p.amount)}</p>
             <p class="text-[10px] ${p.status === 'paid' ? 'text-emerald-400' : 'text-red-400'}">${p.status === 'paid' ? 'Pago em ' + new Date(p.paidAt).toLocaleString('pt-BR') : 'Pendente'}</p>
           </div>
           ${p.status === 'paid' ? `<button onclick="downloadReceiptPDF('${p.id}')" class="text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-[#d4af37]/20 text-[#f3d26c] border border-[#d4af37]/40">Recibo Simples</button>` : ''}
-        </div>`).join('');
+        </div>`).join('')
+        : '<p class="text-xs text-slate-400">Nenhum pagamento registrado ainda.</p>';
 
       renderParentCalendar();
     }
@@ -734,16 +747,23 @@
       document.getElementById('word-count').textContent = `${Math.min(words.length, 200)} / 200 palavras`;
     }
 
-    function confirmCancelLesson() {
+    async function confirmCancelLesson() {
       const reason = document.getElementById('cancel-reason').value.trim();
       if (!reason) return alert('Por favor, informe o motivo.');
       const diffHours = (new Date(selectedCancelDate + 'T12:00:00') - new Date()) / 36e5;
       const isHealth = document.getElementById('cancel-health').checked;
-      currentStudent.lessons[selectedCancelDate] = {
-        status: diffHours < 24 ? 'cancelled_late' : 'cancelled_24h',
-        reason, isHealth, at: new Date().toISOString()
-      };
-      saveDB();
+      const status = diffHours < 24 ? 'cancelled_late' : 'cancelled_24h';
+
+      const { error } = await sb.from('lessons').upsert({
+        student_id: currentStudent.id,
+        lesson_date: selectedCancelDate,
+        status,
+        reason,
+        is_health: isHealth
+      }, { onConflict: 'student_id,lesson_date' });
+      if (error) return alert('Erro ao desmarcar: ' + error.message);
+
+      currentStudent.lessons[selectedCancelDate] = { status, reason, isHealth, at: new Date().toISOString() };
       closeModal('modal-cancel');
       renderParent();
       alert('Desmarcação registrada com sucesso.');
@@ -779,10 +799,12 @@
       pill.textContent = `${total24h} aviso${total24h === 1 ? '' : 's'} >24h`;
       pill.classList.toggle('hidden', total24h === 0);
 
-      document.getElementById('adm-student-buttons').innerHTML = db.students.map(s => `
-        <button onclick="selectAdmStudent('${s.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold border ${admSelectedStudentId === s.id ? 'bg-blue-600 border-blue-400 text-white' : 'bg-white/5 border-white/10 text-slate-200'}">
-          ${s.studentName}
-        </button>`).join('');
+      document.getElementById('adm-student-buttons').innerHTML = db.students.length
+        ? db.students.map(s => `
+          <button onclick="selectAdmStudent('${s.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold border ${admSelectedStudentId === s.id ? 'bg-blue-600 border-blue-400 text-white' : 'bg-white/5 border-white/10 text-slate-200'}">
+            ${s.studentName}
+          </button>`).join('')
+        : '<p class="text-xs text-slate-400">Nenhum aluno cadastrado ainda.</p>';
 
       const ym = new Date().toISOString().slice(0,7);
       document.getElementById('adm-payments-list').innerHTML = db.students.map(s => {
@@ -805,23 +827,48 @@
       }).join('');
     }
 
-    function handleAddStudent(e) {
+    async function handleAddStudent(e) {
       e.preventDefault();
+      const btn = document.getElementById('btn-save-student');
+      btn.disabled = true; btn.textContent = 'Salvando...';
+
+      const parentName = document.getElementById('new-parent').value.trim();
+      const studentName = document.getElementById('new-student').value.trim();
+      const email = document.getElementById('new-email').value.trim().toLowerCase();
+      const password = document.getElementById('new-pass').value;
+      const packageValue = Number(document.getElementById('new-value').value);
+      const dueDay = Number(document.getElementById('new-due').value);
       const wks = Array.from(document.querySelectorAll('input[name="wk"]:checked')).map(c => Number(c.value));
-      db.students.push({
-        id: 'st-' + Date.now(),
-        parentName: document.getElementById('new-parent').value.trim(),
-        studentName: document.getElementById('new-student').value.trim(),
-        email: document.getElementById('new-email').value.trim(),
-        pass: document.getElementById('new-pass').value,
-        packageValue: Number(document.getElementById('new-value').value),
-        dueDay: Number(document.getElementById('new-due').value),
-        weekdays: wks.length ? wks : [1, 3],
-        termsAccepted: false, termsAcceptedAt: null,
-        lessons: {}, payments: [], feedbacks: []
+      const classWeekdays = wks.length ? wks : [1, 3];
+
+      // 1. Cria login do pai no Auth sem deslogar o ADM
+      const { data: authData, error: authErr } = await sbTemp.auth.signUp({ email, password });
+      if (authErr || !authData?.user) {
+        btn.disabled = false; btn.textContent = 'Salvar Cadastro';
+        return alert('Erro ao criar login do pai: ' + (authErr?.message || 'verifique se o e-mail já existe.'));
+      }
+      const parentId = authData.user.id;
+
+      // 2. Garante perfil em profiles
+      await sb.from('profiles').upsert({ id: parentId, full_name: parentName, role: 'parent' });
+
+      // 3. Cria aluno em students
+      const { error: stErr } = await sb.from('students').insert({
+        parent_id: parentId,
+        student_name: studentName,
+        package_value: packageValue,
+        payment_due_day: dueDay,
+        class_weekdays: classWeekdays,
+        terms_accepted: false
       });
-      saveDB(); e.target.reset(); renderAdmin();
-      alert('Cadastro salvo localmente.');
+
+      btn.disabled = false; btn.textContent = 'Salvar Cadastro';
+      if (stErr) return alert('Erro ao salvar aluno: ' + stErr.message);
+
+      e.target.reset();
+      await loadAllStudentsAdmin();
+      renderAdmin();
+      alert('Cadastro salvo no Supabase! O pai já pode entrar com ' + email + '.');
     }
 
     function selectAdmStudent(id) {
@@ -856,29 +903,56 @@
       openModal('modal-adm-lesson');
     }
 
-    function setLessonStatusAdm(status) {
+    async function setLessonStatusAdm(status) {
       const st = db.students.find(s => s.id === admSelectedStudentId);
+      const { error } = await sb.from('lessons').upsert({
+        student_id: st.id,
+        lesson_date: admSelectedLessonDate,
+        status
+      }, { onConflict: 'student_id,lesson_date' });
+      if (error) return alert('Erro ao registrar aula: ' + error.message);
+
       st.lessons[admSelectedLessonDate] = { status, at: new Date().toISOString() };
-      saveDB(); closeModal('modal-adm-lesson'); selectAdmStudent(st.id);
+      closeModal('modal-adm-lesson');
+      selectAdmStudent(st.id);
     }
 
-    function sendFeedback() {
+    async function sendFeedback() {
       const text = document.getElementById('adm-feedback-input').value.trim();
       if (!text || !admSelectedStudentId) return;
+      const dateStr = new Date().toLocaleDateString('pt-BR');
+      const { error } = await sb.from('feedbacks').insert({
+        student_id: admSelectedStudentId,
+        feedback_date: dateStr,
+        text
+      });
+      if (error) return alert('Erro ao enviar relatório: ' + error.message);
+
       const st = db.students.find(s => s.id === admSelectedStudentId);
-      st.feedbacks.unshift({ date: new Date().toLocaleDateString('pt-BR'), text });
-      saveDB(); document.getElementById('adm-feedback-input').value = '';
+      st.feedbacks.unshift({ date: dateStr, text });
+      document.getElementById('adm-feedback-input').value = '';
       alert('Relatório enviado para a área do responsável!');
     }
 
-    function toggleAdmPayment(id) {
+    async function toggleAdmPayment(id) {
       const st = db.students.find(s => s.id === id);
       const ym = new Date().toISOString().slice(0,7);
       let pay = st.payments.find(p => p.month === ym);
-      if (pay?.status === 'paid') { pay.status = 'pending'; pay.paidAt = null; }
-      else if (pay) { pay.status = 'paid'; pay.paidAt = new Date().toISOString(); }
-      else st.payments.unshift({ id: 'pay-' + Date.now(), month: ym, amount: st.packageValue, status: 'paid', paidAt: new Date().toISOString() });
-      saveDB(); renderAdmin();
+      const newStatus = pay?.status === 'paid' ? 'pending' : 'paid';
+      const newPaidAt = newStatus === 'paid' ? new Date().toISOString() : null;
+
+      const { data, error } = await sb.from('payments').upsert({
+        student_id: st.id,
+        month: ym,
+        amount: st.packageValue,
+        status: newStatus,
+        paid_at: newPaidAt
+      }, { onConflict: 'student_id,month' }).select().single();
+      if (error) return alert('Erro ao atualizar pagamento: ' + error.message);
+
+      if (pay) { pay.status = newStatus; pay.paidAt = newPaidAt; }
+      else st.payments.unshift({ id: data.id, month: ym, amount: st.packageValue, status: newStatus, paidAt: newPaidAt });
+      renderAdmin();
     }
 
     function exportPaymentsPeriodPDF() {
