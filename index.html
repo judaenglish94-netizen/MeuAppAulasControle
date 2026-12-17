@@ -47,13 +47,6 @@
     }
     .btn-red:hover { filter: brightness(1.06); }
     .btn-red:active { transform: scale(0.98); }
-    .btn-white-outline {
-      background: rgba(255, 255, 255, 0.12);
-      color: #fff;
-      border: 1.5px solid rgba(255, 255, 255, 0.6);
-      transition: background .15s;
-    }
-    .btn-white-outline:hover { background: rgba(255, 255, 255, 0.22); }
 
     /* Cortina 100% corrigida: nada vaza quando fechada */
     .accordion-content {
@@ -84,6 +77,13 @@
       color: #0a2463; cursor: pointer; transition: all .15s;
     }
     .cal-day.muted { color: #94a3b8; cursor: default; }
+    .cal-day.unavailable {
+      color: #94a3b8;
+      background: #f1f5f9;
+      text-decoration: line-through;
+      cursor: not-allowed;
+      opacity: 0.65;
+    }
     .cal-day.class-day { background: #dbeafe; color: #0a2463; font-weight: 800; }
     .cal-day.today { background: #dc2626; color: #fff; font-weight: 800; }
     .cal-day.cancelled { background: #fee2e2; color: #b91c1c; font-weight: 800; }
@@ -145,13 +145,13 @@
       </button>
 
       <div class="grid grid-cols-2 gap-3 pt-1">
-        <button id="btn-install-android" onclick="installAndroidPWA()" class="btn-white-outline py-3 px-3 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold">
+        <button id="btn-install-android" onclick="installAndroidPWA()" class="btn-red py-3 px-3 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold shadow-lg">
           <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
             <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85a.637.637 0 0 0-.83.22l-1.88 3.24a11.43 11.43 0 0 0-8.94 0L5.65 5.67a.643.643 0 0 0-.87-.2c-.28.18-.37.54-.22.83L6.4 9.48A10.81 10.81 0 0 0 1 18h22a10.81 10.81 0 0 0-5.4-8.52M7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5m10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5"/>
           </svg>
           Android
         </button>
-        <button onclick="openModal('modal-ios')" class="btn-white-outline py-3 px-3 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold">
+        <button onclick="openModal('modal-ios')" class="btn-red py-3 px-3 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold shadow-lg">
           <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
             <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.08-.52 2.72-1.3"/>
           </svg>
@@ -192,7 +192,7 @@
           <button onclick="downloadTermsPDF()" class="btn-red flex-1 text-xs font-bold py-2.5 px-3 rounded-xl">
             Baixar Termo (PDF)
           </button>
-          <button onclick="openModal('modal-terms-view')" class="btn-white-outline text-xs font-bold py-2.5 px-3 rounded-xl">
+          <button onclick="openModal('modal-terms-view')" class="btn-red text-xs font-bold py-2.5 px-3 rounded-xl">
             Ver Regras
           </button>
         </div>
@@ -205,7 +205,7 @@
             <span class="w-9 h-9 rounded-xl bg-red-600 text-white border border-white/60 flex items-center justify-center font-bold">📅</span>
             <div>
               <p class="font-bold text-white text-sm">Calendário de Aulas</p>
-              <p class="text-[11px] text-white/75">Toque em um dia de aula para desmarcar</p>
+              <p class="text-[11px] text-white/75">Terças e quintas indisponíveis • Toque no dia de aula</p>
             </div>
           </div>
           <svg class="w-5 h-5 text-white chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
@@ -229,6 +229,7 @@
                 <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#dc2626] inline-block"></i> Hoje</span>
                 <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#d1fae5] inline-block"></i> Dada</span>
                 <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#fee2e2] inline-block"></i> Desmarcada</span>
+                <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-slate-200 border border-slate-300 inline-block"></i> Indisponível (Ter/Qui)</span>
               </div>
             </div>
           </div>
@@ -342,13 +343,13 @@
                 <input id="new-due" type="number" min="1" max="31" required placeholder="Dia venc. (1-31)" class="bg-white/10 border border-white/40 rounded-xl px-3.5 py-2.5 text-white placeholder-white/60 focus:outline-none focus:border-white" />
               </div>
               <div>
-                <p class="text-xs text-white/85 mb-1.5 font-semibold">Dias de aula na semana:</p>
+                <p class="text-xs text-white/85 mb-1.5 font-semibold">Dias de aula na semana (terça e quinta indisponíveis):</p>
                 <div class="grid grid-cols-7 gap-1 text-xs font-semibold">
                   <label class="text-center bg-white/10 border border-white/30 rounded-lg py-1.5 cursor-pointer"><input type="checkbox" name="wk" value="0" class="mr-0.5 accent-red-600"/>D</label>
                   <label class="text-center bg-white/10 border border-white/30 rounded-lg py-1.5 cursor-pointer"><input type="checkbox" name="wk" value="1" class="mr-0.5 accent-red-600"/>S</label>
-                  <label class="text-center bg-white/10 border border-white/30 rounded-lg py-1.5 cursor-pointer"><input type="checkbox" name="wk" value="2" class="mr-0.5 accent-red-600"/>T</label>
+                  <label class="text-center bg-white/5 border border-white/15 rounded-lg py-1.5 opacity-35 line-through cursor-not-allowed" title="Terça indisponível"><input type="checkbox" name="wk" value="2" disabled class="mr-0.5"/>T</label>
                   <label class="text-center bg-white/10 border border-white/30 rounded-lg py-1.5 cursor-pointer"><input type="checkbox" name="wk" value="3" class="mr-0.5 accent-red-600"/>Q</label>
-                  <label class="text-center bg-white/10 border border-white/30 rounded-lg py-1.5 cursor-pointer"><input type="checkbox" name="wk" value="4" class="mr-0.5 accent-red-600"/>Q</label>
+                  <label class="text-center bg-white/5 border border-white/15 rounded-lg py-1.5 opacity-35 line-through cursor-not-allowed" title="Quinta indisponível"><input type="checkbox" name="wk" value="4" disabled class="mr-0.5"/>Q</label>
                   <label class="text-center bg-white/10 border border-white/30 rounded-lg py-1.5 cursor-pointer"><input type="checkbox" name="wk" value="5" class="mr-0.5 accent-red-600"/>S</label>
                   <label class="text-center bg-white/10 border border-white/30 rounded-lg py-1.5 cursor-pointer"><input type="checkbox" name="wk" value="6" class="mr-0.5 accent-red-600"/>S</label>
                 </div>
@@ -379,12 +380,12 @@
                 <p id="adm-sel-name" class="font-bold text-white text-sm"></p>
                 <div class="flex items-center gap-2">
                   <span id="adm-sel-cancel-count" class="badge-white text-[10px] font-bold px-2 py-0.5 rounded-full">0 &gt;24h</span>
-                  <button onclick="openDeleteModal()" class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-red-600 text-white border border-white/60 hover:bg-red-700">
+                  <button onclick="openDeleteModal()" class="btn-red text-[10px] font-bold px-2.5 py-1 rounded-lg">
                     Excluir
                   </button>
                 </div>
               </div>
-              <p class="text-[11px] text-white/80">Semana atual — clique no dia para registrar:</p>
+              <p class="text-[11px] text-white/80">Semana atual (terça e quinta bloqueadas) — clique no dia disponível:</p>
               <div id="adm-week-grid" class="grid grid-cols-7 gap-1.5 text-center"></div>
               <div class="pt-3 border-t border-white/25 space-y-2">
                 <textarea id="adm-feedback-input" rows="2" placeholder="Escrever relatório rápido para o pai..." class="w-full bg-white/10 border border-white/35 rounded-xl px-3 py-2 text-xs text-white placeholder-white/60 focus:outline-none focus:border-white"></textarea>
@@ -449,7 +450,7 @@
         Tem certeza que deseja excluir este aluno? Todas as aulas, pagamentos e relatórios vinculados serão removidos.
       </p>
       <div class="grid grid-cols-2 gap-2.5">
-        <button onclick="closeModal('modal-delete')" class="btn-white-outline py-2.5 rounded-xl font-bold text-xs">Cancelar</button>
+        <button onclick="closeModal('modal-delete')" class="btn-red py-2.5 rounded-xl font-bold text-xs opacity-90">Cancelar</button>
         <button id="btn-confirm-delete" onclick="confirmDeleteStudent()" class="btn-red py-2.5 rounded-xl font-bold text-xs">Sim, Excluir</button>
       </div>
     </div>
@@ -522,7 +523,7 @@
         <button onclick="setLessonStatusAdm('given')" class="py-3 rounded-xl bg-emerald-600 border border-white/50 text-white font-bold text-xs">Confirmar Aula</button>
         <button onclick="setLessonStatusAdm('absent')" class="btn-red py-3 rounded-xl font-bold text-xs">Marcar Falta</button>
       </div>
-      <button onclick="closeModal('modal-adm-lesson')" class="w-full py-2 text-xs text-white/80">Cancelar</button>
+      <button onclick="closeModal('modal-adm-lesson')" class="btn-red w-full py-2 rounded-xl text-xs font-bold opacity-90">Cancelar</button>
     </div>
   </div>
 
@@ -532,6 +533,9 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_KZeDl8ZvQVC0hvZDlysHAA_-j222xq6';
     const ADMIN_WHATSAPP = '5579999719946';
     const PIX_COPIA_E_COLA = '00020126450014br.gov.bcb.pix0123judamatheus94@gmail.com5204000053039865802BR5925JUDA MATHEUS BRITO DA SIL6007ARACAJU62070503***6304B7BD';
+
+    // Dias da semana bloqueados globalmente: 2 = Terça, 4 = Quinta
+    const UNAVAILABLE_WEEKDAYS = [2, 4];
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     const sbTemp = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -615,7 +619,7 @@
         studentName: stRow.student_name,
         packageValue: Number(stRow.package_value),
         dueDay: stRow.payment_due_day,
-        weekdays: stRow.class_weekdays || [1, 3],
+        weekdays: (stRow.class_weekdays || [1, 3]).filter(d => !UNAVAILABLE_WEEKDAYS.includes(d)),
         termsAccepted: !!stRow.terms_accepted,
         termsAcceptedAt: stRow.terms_accepted_at,
         lessons: lessonsMap,
@@ -801,19 +805,26 @@
       for (let i = 0; i < first; i++) grid.innerHTML += `<div class="cal-day muted"></div>`;
       for (let d = 1; d <= days; d++) {
         const dt = new Date(y, m, d);
+        const wd = dt.getDay();
         const iso = dt.toISOString().slice(0,10);
-        const isClass = currentStudent.weekdays.includes(dt.getDay());
+        const isUnavailable = UNAVAILABLE_WEEKDAYS.includes(wd);
+        const isClass = !isUnavailable && currentStudent.weekdays.includes(wd);
         const l = currentStudent.lessons[iso];
         let cls = 'cal-day';
-        if (iso === todayIso) cls += ' today';
+        if (isUnavailable) cls += ' unavailable';
+        else if (iso === todayIso) cls += ' today';
         else if (l?.status === 'given') cls += ' given';
         else if (l?.status?.startsWith('cancelled')) cls += ' cancelled';
         else if (isClass) cls += ' class-day';
-        grid.innerHTML += `<div class="${cls}" ${isClass ? `onclick="openCancelModal('${iso}')"` : ''}>${d}</div>`;
+        const titleAttr = isUnavailable ? 'title="Dia indisponível"' : '';
+        const clickAttr = isClass ? `onclick="openCancelModal('${iso}')"` : '';
+        grid.innerHTML += `<div class="${cls}" ${titleAttr} ${clickAttr}>${d}</div>`;
       }
     }
 
     function openCancelModal(iso) {
+      const wd = new Date(iso + 'T12:00:00').getDay();
+      if (UNAVAILABLE_WEEKDAYS.includes(wd)) return notify('Terças e quintas estão indisponíveis.', 'info');
       selectedCancelDate = iso;
       document.getElementById('cancel-date-label').textContent = 'Data da aula: ' + iso.split('-').reverse().join('/');
       const diffHours = (new Date(iso + 'T12:00:00') - new Date()) / 36e5;
@@ -888,7 +899,7 @@
 
       document.getElementById('adm-student-buttons').innerHTML = db.students.length
         ? db.students.map(s => `
-          <button onclick="selectAdmStudent('${s.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ${admSelectedStudentId === s.id ? 'bg-red-600 border-white text-white shadow' : 'bg-white/10 border-white/40 text-white hover:bg-white/20'}">
+          <button onclick="selectAdmStudent('${s.id}')" class="btn-red px-3.5 py-2 rounded-xl text-xs font-bold transition ${admSelectedStudentId === s.id ? 'ring-2 ring-white shadow-lg' : 'opacity-85 hover:opacity-100'}">
             ${s.studentName}
           </button>`).join('')
         : '<p class="text-xs text-white/75">Nenhum aluno cadastrado ainda.</p>';
@@ -907,7 +918,7 @@
               </div>
               <div class="flex items-center gap-2">
                 <span class="${late ? 'badge-late' : 'badge-ok'} text-[10px] font-bold px-2 py-0.5 rounded-full">${isPaid ? 'Pago' : (late ? 'Atraso' : 'Em dia')}</span>
-                <button onclick="toggleAdmPayment('${s.id}')" class="text-[10px] font-bold px-2.5 py-1.5 rounded-lg border border-white/50 ${isPaid ? 'bg-white/15 text-white' : 'bg-red-600 text-white'}">
+                <button onclick="toggleAdmPayment('${s.id}')" class="btn-red text-[10px] font-bold px-2.5 py-1.5 rounded-lg">
                   ${isPaid ? 'Reverter' : 'Confirmar'}
                 </button>
               </div>
@@ -928,7 +939,9 @@
       const password = document.getElementById('new-pass').value;
       const packageValue = Number(document.getElementById('new-value').value);
       const dueDay = Number(document.getElementById('new-due').value);
-      const wks = Array.from(document.querySelectorAll('input[name="wk"]:checked')).map(c => Number(c.value));
+      const wks = Array.from(document.querySelectorAll('input[name="wk"]:checked'))
+        .map(c => Number(c.value))
+        .filter(d => !UNAVAILABLE_WEEKDAYS.includes(d));
       const classWeekdays = wks.length ? wks : [1, 3];
 
       const { data: authData, error: authErr } = await sbTemp.auth.signUp({ email, password });
@@ -973,7 +986,12 @@
       for (let i = 0; i < 7; i++) {
         const d = new Date(start); d.setDate(start.getDate() + i);
         const iso = d.toISOString().slice(0,10);
+        const isUnavailable = UNAVAILABLE_WEEKDAYS.includes(i);
         const l = st.lessons[iso];
+        if (isUnavailable) {
+          html += `<button disabled title="Indisponível" class="rounded-xl py-2 text-xs bg-white/5 text-white/35 border border-white/15 line-through cursor-not-allowed"><div>${names[i]}</div><div>${d.getDate()}</div></button>`;
+          continue;
+        }
         let bg = 'bg-white/10 text-white border border-white/25';
         if (l?.status === 'given') bg = 'bg-emerald-600 text-white border border-white/60';
         else if (l?.status === 'absent') bg = 'bg-red-600 text-white border border-white/60';
@@ -1013,6 +1031,8 @@
     }
 
     function openAdmLessonModal(iso) {
+      const wd = new Date(iso + 'T12:00:00').getDay();
+      if (UNAVAILABLE_WEEKDAYS.includes(wd)) return notify('Terças e quintas estão indisponíveis.', 'info');
       admSelectedLessonDate = iso;
       document.getElementById('adm-lesson-date-lbl').textContent = iso.split('-').reverse().join('/');
       openModal('modal-adm-lesson');
