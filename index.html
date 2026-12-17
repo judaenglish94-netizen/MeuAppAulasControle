@@ -373,11 +373,11 @@
         <button onclick="closeModal('modal-login')" class="text-slate-400 text-xl font-bold">&times;</button>
       </div>
       <form onsubmit="handleLogin(event)" class="space-y-3">
-        <input id="login-email" type="email" required placeholder="E-mail" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-400" />
+        <input id="login-email" type="text" required placeholder="Usuário ou E-mail" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-400" />
         <input id="login-pass" type="password" required placeholder="Senha" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-400" />
         <button type="submit" class="btn-primary w-full py-3 rounded-xl font-bold text-white text-sm">Entrar</button>
       </form>
-      <p id="login-hint" class="text-[11px] text-slate-400 text-center">Demo local: pai@exemplo.com / 123456</p>
+      <p id="login-hint" class="text-[11px] text-slate-400 text-center">Digite seu e-mail e senha</p>
     </div>
   </div>
 
@@ -458,9 +458,9 @@
   </div>
 
   <script>
-    // ======== CONFIGURAÇÕES (TROQUE PELAS SUAS CHAVES DO SUPABASE) ========
-    const SUPABASE_URL = '';      // Ex: 'https://xxxx.supabase.co'
-    const SUPABASE_ANON_KEY = ''; // Apenas a anon key pública (NUNCA a service_role!)
+    // ======== CONFIGURAÇÕES SUPABASE (CHAVE PÚBLICA APENAS) ========
+    const SUPABASE_URL = 'https://jftmuwwicbcufnrmcrld.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_KZeDl8ZvQVC0hvZDlysHAA_-j222xq6';
     const ADMIN_WHATSAPP = '5579999719946';
     const PIX_EMAIL = 'judamatheus94@gmail.com';
     const PIX_COPIA_E_COLA = '00020126450014br.gov.bcb.pix0123judamatheus94@gmail.com5204000053039865802BR5925JUDA MATHEUS BRITO DA SIL6007ARACAJU62070503***6304B7BD';
@@ -514,7 +514,7 @@
     function openLoginModal(role) {
       loginRole = role;
       document.getElementById('login-title').textContent = role === 'admin' ? 'Acesso Administrativo' : 'Acesso do Responsável';
-      document.getElementById('login-hint').textContent = role === 'admin' ? 'Demo local: adm@juda.com / admin123' : 'Demo local: pai@exemplo.com / 123456';
+      document.getElementById('login-hint').textContent = role === 'admin' ? 'Digite seu usuário (juda) e senha' : 'Digite seu e-mail e senha';
       openModal('modal-login');
     }
     function copyPix() {
@@ -523,34 +523,59 @@
     function fmtMoney(v) { return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
     function monthLabel(iso) { const [y,m] = iso.split('-'); return `${m}/${y}`; }
 
-    // ======== LOGIN / LOGOUT ========
+    // ======== LOGIN / LOGOUT (COM ATALHO juda -> juda@adm.com) ========
     async function handleLogin(e) {
       e.preventDefault();
-      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      let email = document.getElementById('login-email').value.trim().toLowerCase();
       const pass = document.getElementById('login-pass').value;
+      if (email === 'juda') email = 'juda@adm.com';
       closeModal('modal-login');
 
       if (sb) {
         const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
         if (error) return alert('Login inválido: ' + error.message);
-        // Com Supabase ativo, carrega perfil via RLS
-      }
 
-      if (loginRole === 'admin') {
-        if (email === 'adm@juda.com' && pass === 'admin123') {
+        const { data: profile } = await sb
+          .from('profiles')
+          .select('role, full_name')
+          .eq('id', data.user.id)
+          .single();
+
+        if (loginRole === 'admin') {
+          if (profile?.role !== 'admin') {
+            await sb.auth.signOut();
+            return alert('Acesso negado: este usuário não é administrador.');
+          }
           document.getElementById('view-landing').classList.add('hidden');
           document.getElementById('view-admin').classList.remove('hidden');
           renderAdmin();
-        } else alert('Credenciais administrativas inválidas.');
+          return;
+        }
+
+        const { data: st } = await sb
+          .from('students')
+          .select('*')
+          .eq('parent_id', data.user.id)
+          .single();
+
+        if (!st) return alert('Nenhum aluno vinculado a este responsável.');
+        currentStudent = {
+          id: st.id,
+          parentName: profile.full_name,
+          studentName: st.student_name,
+          packageValue: Number(st.package_value),
+          dueDay: st.payment_due_day,
+          weekdays: st.class_weekdays || [1, 3],
+          termsAccepted: st.terms_accepted,
+          termsAcceptedAt: st.terms_accepted_at,
+          lessons: {}, payments: [], feedbacks: []
+        };
+        document.getElementById('view-landing').classList.add('hidden');
+        document.getElementById('view-parent').classList.remove('hidden');
+        renderParent();
+        if (!currentStudent.termsAccepted) openModal('modal-terms');
         return;
       }
-      const st = db.students.find(s => s.email.toLowerCase() === email && s.pass === pass);
-      if (!st) return alert('E-mail ou senha incorretos.');
-      currentStudent = st;
-      document.getElementById('view-landing').classList.add('hidden');
-      document.getElementById('view-parent').classList.remove('hidden');
-      renderParent();
-      if (!st.termsAccepted) openModal('modal-terms');
     }
 
     function logout() {
@@ -642,17 +667,14 @@
       pb.textContent = late ? 'Em atraso' : 'Em dia';
       pb.className = late ? 'badge-late text-[11px] font-bold px-2.5 py-0.5 rounded-full' : 'badge-ok text-[11px] font-bold px-2.5 py-0.5 rounded-full';
 
-      // Estatísticas
       const vals = Object.values(st.lessons);
       document.getElementById('p-stat-given').textContent = vals.filter(v => v.status === 'given').length;
       document.getElementById('p-stat-cancel').textContent = vals.filter(v => v.status.startsWith('cancelled')).length;
 
-      // Feedbacks
       document.getElementById('p-feedback-list').innerHTML = st.feedbacks.length
         ? st.feedbacks.map(f => `<div class="bg-white/5 rounded-xl p-3 border border-white/5"><p class="text-[10px] text-[#d4af37] font-semibold mb-1">${f.date}</p><p>${f.text}</p></div>`).join('')
         : '<p class="text-slate-400">Nenhum relatório ainda.</p>';
 
-      // Pagamentos + Recibo PDF
       document.getElementById('p-payment-history').innerHTML = st.payments.map(p => `
         <div class="bg-white/5 rounded-xl p-3 flex items-center justify-between border border-white/5">
           <div>
@@ -799,7 +821,7 @@
         lessons: {}, payments: [], feedbacks: []
       });
       saveDB(); e.target.reset(); renderAdmin();
-      alert('Cadastro salvo! (Para persistência em nuvem, conecte as chaves do Supabase.)');
+      alert('Cadastro salvo localmente.');
     }
 
     function selectAdmStudent(id) {
