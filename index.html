@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Teacher Judá — English Coach</title>
+  <meta name="theme-color" content="#0b172a" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="appjudalogo.webp" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0b172a;
+      --navy-card: #11223d;
+      --navy-light: #1a3258;
+      --gold: #d4af37;
+      --accent-blue: #2563eb;
+      --class-day: #93b4d8;
+    }
+    * { box-sizing: border-box; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--navy); color: #f8fafc; min-height: 100vh; }
+    .bg-hero {
+      background:
+        linear-gradient(180deg, rgba(11,23,42,0.55) 0%, rgba(11,23,42,0.88) 70%, rgba(11,23,42,0.98) 100%),
+        url('appjudalogo.webp') center 28% / cover no-repeat,
+        var(--navy);
+    }
+    .glass {
+      background: rgba(17, 34, 61, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      transition: transform .15s, opacity .15s;
+    }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-gold {
+      background: linear-gradient(135deg, #d4af37 0%, #b89122 100%);
+      color: #0b172a;
+    }
+    .accordion-content {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height .32s ease;
+    }
+    .accordion-open .accordion-content {
+      max-height: 2200px;
+    }
+    .accordion-open .chevron {
+      transform: rotate(180deg);
+    }
+    .chevron { transition: transform .25s ease; }
+    .badge-ok { background: rgba(16,185,129,.18); color: #34d399; border: 1px solid rgba(16,185,129,.35); }
+    .badge-late { background: rgba(239,68,68,.18); color: #f87171; border: 1px solid rgba(239,68,68,.35); }
+    .badge-gold { background: rgba(212,175,55,.16); color: #f3d26c; border: 1px solid rgba(212,175,55,.35); }
+    .cal-day {
+      aspect-ratio: 1;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9999px; font-size: .82rem; font-weight: 500;
+      color: #1e293b; cursor: pointer; transition: all .15s;
+    }
+    .cal-day.muted { color: #94a3b8; cursor: default; }
+    .cal-day.class-day { background: #bfd3ea; color: #0f172a; font-weight: 700; }
+    .cal-day.today { background: #0066cc; color: #fff; font-weight: 700; }
+    .cal-day.cancelled { background: #fee2e2; color: #b91c1c; font-weight: 700; }
+    .cal-day.given { background: #d1fae5; color: #047857; font-weight: 700; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(3, 8, 18, 0.8);
+      backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center;
+      z-index: 50; padding: 16px;
+    }
+    .hidden { display: none !important; }
+    #secret-book-zone {
+      position: absolute; top: 18%; left: 50%; transform: translateX(-50%);
+      width: 190px; height: 150px; cursor: pointer; z-index: 10;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============ TELA INICIAL ============ -->
+  <section id="view-landing" class="bg-hero min-h-screen flex flex-col justify-end items-center px-5 pb-10 relative">
+    <!-- Zona secreta: 3 cliques no livro para abrir login ADM -->
+    <div id="secret-book-zone" title=""></div>
+
+    <div class="w-full max-w-sm text-center z-20 space-y-5">
+      <div>
+        <h1 class="text-3xl font-extrabold tracking-tight text-white">TEACHER JUDÁ</h1>
+        <p class="text-xs font-semibold tracking-[0.28em] text-[#d4af37] mt-1">ENGLISH COACH</p>
+      </div>
+
+      <button onclick="openLoginModal('parent')" class="btn-primary w-full py-3.5 rounded-2xl text-white font-bold text-base shadow-lg shadow-blue-900/40">
+        Log in
+      </button>
+
+      <!-- Botões PWA Android / iOS -->
+      <div class="grid grid-cols-2 gap-3 pt-1">
+        <button id="btn-install-android" onclick="installAndroidPWA()" class="glass py-3 px-3 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold text-white hover:bg-white/10 transition">
+          <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85a.637.637 0 0 0-.83.22l-1.88 3.24a11.43 11.43 0 0 0-8.94 0L5.65 5.67a.643.643 0 0 0-.87-.2c-.28.18-.37.54-.22.83L6.4 9.48A10.81 10.81 0 0 0 1 18h22a10.81 10.81 0 0 0-5.4-8.52M7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5m10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5"/>
+          </svg>
+          Android
+        </button>
+        <button onclick="openModal('modal-ios')" class="glass py-3 px-3 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold text-white hover:bg-white/10 transition">
+          <svg class="w-5 h-5 text-slate-200" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.08-.52 2.72-1.3"/>
+          </svg>
+          iOS
+        </button>
+      </div>
+      <p class="text-[11px] text-slate-400">Ambiente seguro • Seus dados são privados</p>
+    </div>
+  </section>
+
+  <!-- ============ ÁREA DO PAI / ALUNO ============ -->
+  <section id="view-parent" class="hidden min-h-screen pb-12">
+    <header class="glass sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <img src="appjudalogo.webp" alt="Logo" class="w-9 h-9 rounded-lg object-cover border border-white/10" />
+        <div>
+          <p class="text-xs font-extrabold text-white leading-tight">TEACHER JUDÁ</p>
+          <p class="text-[10px] text-[#d4af37] tracking-widest">ENGLISH COACH</p>
+        </div>
+      </div>
+      <button onclick="logout()" class="text-xs font-semibold text-slate-300 bg-white/5 px-3 py-1.5 rounded-lg border border-white/10">Sair</button>
+    </header>
+
+    <main class="max-w-md mx-auto px-4 pt-5 space-y-4">
+      <!-- Perfil em destaque -->
+      <div class="glass rounded-2xl p-5 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Responsável</p>
+            <h2 id="p-parent-name" class="text-2xl font-extrabold text-white leading-tight">—</h2>
+            <p class="text-sm text-slate-300 mt-1">Aluno(a): <strong id="p-student-name" class="text-[#d4af37]">—</strong></p>
+          </div>
+          <div class="flex flex-col items-end gap-1.5">
+            <span id="p-active-badge" class="badge-ok text-[11px] font-bold px-2.5 py-0.5 rounded-full">Ativo</span>
+            <span id="p-pay-badge" class="badge-ok text-[11px] font-bold px-2.5 py-0.5 rounded-full">Em dia</span>
+          </div>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button onclick="downloadTermsPDF()" class="flex-1 text-xs font-semibold py-2 px-3 rounded-xl bg-white/5 border border-white/10 text-slate-200 hover:bg-white/10">
+            Baixar Termo (PDF)
+          </button>
+          <button onclick="openModal('modal-terms-view')" class="text-xs font-semibold py-2 px-3 rounded-xl bg-white/5 border border-white/10 text-slate-300">
+            Ver Regras
+          </button>
+        </div>
+      </div>
+
+      <!-- Cortina 1: Calendário -->
+      <div class="glass rounded-2xl overflow-hidden" id="acc-p-cal">
+        <button onclick="toggleAcc('acc-p-cal')" class="w-full px-5 py-4 flex items-center justify-between text-left">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold">📅</span>
+            <div>
+              <p class="font-bold text-white text-sm">Calendário de Aulas</p>
+              <p class="text-[11px] text-slate-400">Toque em um dia de aula para desmarcar</p>
+            </div>
+          </div>
+          <svg class="w-5 h-5 text-slate-400 chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="accordion-content px-4 pb-5">
+          <div class="bg-white rounded-2xl p-3.5 text-slate-900 shadow-inner">
+            <div class="flex items-center justify-between mb-2">
+              <span id="cal-month-label" class="font-bold text-sm capitalize text-slate-800"></span>
+              <div class="flex gap-1">
+                <button onclick="changeMonth(-1)" class="w-7 h-7 rounded-lg hover:bg-slate-100 font-bold text-slate-600">▲</button>
+                <button onclick="changeMonth(1)" class="w-7 h-7 rounded-lg hover:bg-slate-100 font-bold text-slate-600">▼</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-500 mb-1">
+              <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+            </div>
+            <div id="p-cal-grid" class="grid grid-cols-7 gap-1"></div>
+            <div class="flex flex-wrap gap-3 mt-3 pt-2 border-t border-slate-100 text-[10px] text-slate-600">
+              <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#bfd3ea] inline-block"></i> Dia de aula</span>
+              <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#0066cc] inline-block"></i> Hoje</span>
+              <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#d1fae5] inline-block"></i> Dada</span>
+              <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#fee2e2] inline-block"></i> Desmarcada</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cortina 2: Pagamento -->
+      <div class="glass rounded-2xl overflow-hidden" id="acc-p-pay">
+        <button onclick="toggleAcc('acc-p-pay')" class="w-full px-5 py-4 flex items-center justify-between text-left">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-amber-500/20 text-[#d4af37] flex items-center justify-center font-bold">💳</span>
+            <div>
+              <p class="font-bold text-white text-sm">Pagamento (Pix)</p>
+              <p class="text-[11px] text-slate-400">QR Code e chave Copia e Cola</p>
+            </div>
+          </div>
+          <svg class="w-5 h-5 text-slate-400 chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="accordion-content px-5 pb-5 text-center space-y-3">
+          <div class="bg-white p-3 rounded-2xl inline-block">
+            <img src="pixqrcode.jpg" alt="QR Code Pix" class="w-48 h-48 object-contain" />
+          </div>
+          <p class="text-xs text-slate-300">Chave Pix (e-mail): <strong class="text-white select-all">judamatheus94@gmail.com</strong></p>
+          <p class="text-xs text-[#d4af37] font-semibold">Valor do pacote: <span id="p-package-value">R$ 0,00</span> • Venc. dia <span id="p-due-day">—</span></p>
+          <button onclick="copyPix()" class="btn-gold w-full py-3 rounded-xl font-bold text-sm">
+            Copiar Código Pix (Copia e Cola)
+          </button>
+        </div>
+      </div>
+
+      <!-- Cortina 3: Feedback & Histórico -->
+      <div class="glass rounded-2xl overflow-hidden" id="acc-p-feed">
+        <button onclick="toggleAcc('acc-p-feed')" class="w-full px-5 py-4 flex items-center justify-between text-left">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">📊</span>
+            <div>
+              <p class="font-bold text-white text-sm">Feedback & Histórico</p>
+              <p class="text-[11px] text-slate-400">Frequência, relatórios e recibo PDF</p>
+            </div>
+          </div>
+          <svg class="w-5 h-5 text-slate-400 chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="accordion-content px-5 pb-5 space-y-4">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-white/5 rounded-xl p-3 text-center">
+              <p class="text-[10px] text-slate-400 uppercase font-semibold">Aulas Dadas</p>
+              <p id="p-stat-given" class="text-xl font-extrabold text-emerald-400">0</p>
+            </div>
+            <div class="bg-white/5 rounded-xl p-3 text-center">
+              <p class="text-[10px] text-slate-400 uppercase font-semibold">Desmarcações</p>
+              <p id="p-stat-cancel" class="text-xl font-extrabold text-amber-400">0</p>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-slate-300 mb-2">Relatórios do Professor</p>
+            <div id="p-feedback-list" class="space-y-2 text-xs text-slate-300"></div>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-slate-300 mb-2">Histórico de Pagamentos</p>
+            <div id="p-payment-history" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ============ ÁREA ADM (TEACHER JUDÁ) ============ -->
+  <section id="view-admin" class="hidden min-h-screen pb-14">
+    <header class="glass sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <img src="appjudalogo.webp" alt="Logo" class="w-9 h-9 rounded-lg object-cover border border-white/10" />
+        <div>
+          <p class="text-xs font-extrabold text-white leading-tight">PAINEL ADM</p>
+          <p class="text-[10px] text-[#d4af37] tracking-widest">TEACHER JUDÁ</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="adm-notif-pill" class="hidden badge-gold text-[10px] font-bold px-2.5 py-1 rounded-full">0 avisos &gt;24h</span>
+        <button onclick="logout()" class="text-xs font-semibold text-slate-300 bg-white/5 px-3 py-1.5 rounded-lg border border-white/10">Sair</button>
+      </div>
+    </header>
+
+    <main class="max-w-lg mx-auto px-4 pt-5 space-y-4">
+      <!-- Cadastrar Pai/Aluno -->
+      <div class="glass rounded-2xl overflow-hidden" id="acc-a-new">
+        <button onclick="toggleAcc('acc-a-new')" class="w-full px-5 py-4 flex items-center justify-between text-left">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold">＋</span>
+            <div>
+              <p class="font-bold text-white text-sm">Cadastrar Responsável / Aluno</p>
+              <p class="text-[11px] text-slate-400">Senha, pacote, vencimento e dias de aula</p>
+            </div>
+          </div>
+          <svg class="w-5 h-5 text-slate-400 chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="accordion-content px-5 pb-5">
+          <form onsubmit="handleAddStudent(event)" class="space-y-3 text-sm">
+            <input id="new-parent" required placeholder="Nome do pai/responsável" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-400" />
+            <input id="new-student" required placeholder="Nome do aluno(a)" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-400" />
+            <div class="grid grid-cols-2 gap-2.5">
+              <input id="new-email" type="email" required placeholder="E-mail (login)" class="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-400" />
+              <input id="new-pass" type="text" required placeholder="Senha de acesso" class="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-400" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <input id="new-value" type="number" step="0.01" required placeholder="Valor do pacote (R$)" class="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-400" />
+              <input id="new-due" type="number" min="1" max="31" required placeholder="Dia venc. (1-31)" class="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-400" />
+            </div>
+            <div>
+              <p class="text-xs text-slate-400 mb-1.5 font-semibold">Dias de aula na semana:</p>
+              <div class="grid grid-cols-7 gap-1 text-xs">
+                <label class="text-center bg-white/5 rounded-lg py-1.5 cursor-pointer"><input type="checkbox" name="wk" value="0" class="mr-0.5"/>D</label>
+                <label class="text-center bg-white/5 rounded-lg py-1.5 cursor-pointer"><input type="checkbox" name="wk" value="1" class="mr-0.5"/>S</label>
+                <label class="text-center bg-white/5 rounded-lg py-1.5 cursor-pointer"><input type="checkbox" name="wk" value="2" class="mr-0.5"/>T</label>
+                <label class="text-center bg-white/5 rounded-lg py-1.5 cursor-pointer"><input type="checkbox" name="wk" value="3" class="mr-0.5"/>Q</label>
+                <label class="text-center bg-white/5 rounded-lg py-1.5 cursor-pointer"><input type="checkbox" name="wk" value="4" class="mr-0.5"/>Q</label>
+                <label class="text-center bg-white/5 rounded-lg py-1.5 cursor-pointer"><input type="checkbox" name="wk" value="5" class="mr-0.5"/>S</label>
+                <label class="text-center bg-white/5 rounded-lg py-1.5 cursor-pointer"><input type="checkbox" name="wk" value="6" class="mr-0.5"/>S</label>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary w-full py-3 rounded-xl font-bold text-white">Salvar Cadastro</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Cortina ADM 1: Alunos -->
+      <div class="glass rounded-2xl overflow-hidden" id="acc-a-students">
+        <button onclick="toggleAcc('acc-a-students')" class="w-full px-5 py-4 flex items-center justify-between text-left">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">👥</span>
+            <div>
+              <p class="font-bold text-white text-sm">Alunos</p>
+              <p class="text-[11px] text-slate-400">Clique no aluno para confirmar aula ou falta</p>
+            </div>
+          </div>
+          <svg class="w-5 h-5 text-slate-400 chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="accordion-content px-5 pb-5 space-y-3">
+          <div id="adm-student-buttons" class="flex flex-wrap gap-2"></div>
+          <div id="adm-student-detail" class="hidden bg-white/5 rounded-2xl p-4 space-y-3 border border-white/10">
+            <div class="flex justify-between items-center">
+              <p id="adm-sel-name" class="font-bold text-white text-sm"></p>
+              <span id="adm-sel-cancel-count" class="badge-gold text-[10px] font-bold px-2 py-0.5 rounded-full">0 &gt;24h</span>
+            </div>
+            <p class="text-[11px] text-slate-400">Semana atual — clique no dia para registrar:</p>
+            <div id="adm-week-grid" class="grid grid-cols-7 gap-1.5 text-center"></div>
+            <div class="pt-2 border-t border-white/10 space-y-2">
+              <textarea id="adm-feedback-input" rows="2" placeholder="Escrever relatório rápido para o pai..." class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-400"></textarea>
+              <button onclick="sendFeedback()" class="btn-gold w-full py-2 rounded-xl text-xs font-bold">Enviar Relatório</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cortina ADM 2: Pagamentos -->
+      <div class="glass rounded-2xl overflow-hidden" id="acc-a-pay">
+        <button onclick="toggleAcc('acc-a-pay')" class="w-full px-5 py-4 flex items-center justify-between text-left">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-amber-500/20 text-[#d4af37] flex items-center justify-center font-bold">💰</span>
+            <div>
+              <p class="font-bold text-white text-sm">Pagamentos</p>
+              <p class="text-[11px] text-slate-400">Situação, confirmação e PDF por período</p>
+            </div>
+          </div>
+          <svg class="w-5 h-5 text-slate-400 chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="accordion-content px-5 pb-5 space-y-4">
+          <div id="adm-payments-list" class="space-y-2.5"></div>
+          <div class="pt-3 border-t border-white/10 space-y-2.5">
+            <p class="text-xs font-bold text-slate-300">Exportar Pagamentos em PDF (Mês ou Período)</p>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="pdf-start" type="date" class="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+              <input id="pdf-end" type="date" class="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+            <button onclick="exportPaymentsPeriodPDF()" class="btn-primary w-full py-2.5 rounded-xl text-xs font-bold text-white">
+              Baixar Relatório de Pagamentos (PDF)
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ============ MODAIS ============ -->
+  <!-- Login Modal -->
+  <div id="modal-login" class="modal-backdrop hidden">
+    <div class="glass w-full max-w-sm rounded-2xl p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 id="login-title" class="text-lg font-extrabold text-white">Acesso do Responsável</h3>
+        <button onclick="closeModal('modal-login')" class="text-slate-400 text-xl font-bold">&times;</button>
+      </div>
+      <form onsubmit="handleLogin(event)" class="space-y-3">
+        <input id="login-email" type="email" required placeholder="E-mail" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-400" />
+        <input id="login-pass" type="password" required placeholder="Senha" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-400" />
+        <button type="submit" class="btn-primary w-full py-3 rounded-xl font-bold text-white text-sm">Entrar</button>
+      </form>
+      <p id="login-hint" class="text-[11px] text-slate-400 text-center">Demo local: pai@exemplo.com / 123456</p>
+    </div>
+  </div>
+
+  <!-- iOS Install Modal -->
+  <div id="modal-ios" class="modal-backdrop hidden">
+    <div class="glass w-full max-w-sm rounded-2xl p-6 space-y-4 text-center">
+      <h3 class="text-lg font-extrabold text-white">Instalar no iPhone (iOS)</h3>
+      <ol class="text-left text-sm text-slate-300 space-y-2.5 list-decimal list-inside">
+        <li>Abra este site no navegador <strong>Safari</strong>.</li>
+        <li>Toque no ícone <strong>Compartilhar</strong> (quadrado com seta para cima) na barra inferior.</li>
+        <li>Role e toque em <strong>Adicionar à Tela de Início</strong>.</li>
+        <li>Confirme tocando em <strong>Adicionar</strong> no canto superior direito.</li>
+      </ol>
+      <button onclick="closeModal('modal-ios')" class="btn-primary w-full py-2.5 rounded-xl font-bold text-sm text-white">Entendi</button>
+    </div>
+  </div>
+
+  <!-- Termo de Compromisso (Primeiro Acesso) -->
+  <div id="modal-terms" class="modal-backdrop hidden">
+    <div class="glass w-full max-w-md rounded-2xl p-5 space-y-3 max-h-[90vh] overflow-y-auto">
+      <h3 class="text-lg font-extrabold text-white">Termo de Compromisso e Regras</h3>
+      <div class="bg-blue-500/10 border border-blue-400/20 rounded-xl p-3 text-xs text-blue-200 leading-relaxed">
+        <strong>Privacidade e Segurança:</strong> Nenhum dado seu ou do(a) aluno(a) é compartilhado com terceiros. Não solicitamos acesso à agenda, contatos ou arquivos do seu aparelho.
+      </div>
+      <div class="text-xs text-slate-200 space-y-2.5 leading-relaxed">
+        <p><strong>1. Desmarcações pelo(a) Aluno(a)</strong><br>• <strong>No dia da aula (&lt;24h):</strong> contabilizada como aula dada.<br>• <strong>Mais de 24h (saúde):</strong> o valor proporcional a 1 aula é abatido no próximo pacote.</p>
+        <p><strong>2. Ausência do Professor</strong><br>• Por motivo pessoal: abatimento automático no próximo pacote.<br>• Por saúde: reposição em horário comum ou abatimento proporcional.</p>
+        <p><strong>3. Trancamento ou Cancelamento</strong><br>• Aviso prévio de <strong>30 dias</strong> antes do próximo ciclo. Avisos com o pacote já iniciado mantêm o valor vigente.</p>
+        <p><strong>4. Aceite e Registro</strong><br>• Válido conforme o CDC (Lei nº 8.078/90) e Código Civil. Ao aceitar, seu selo <strong>Ativo</strong> é liberado e a confirmação segue para o WhatsApp do professor.</p>
+      </div>
+      <button onclick="acceptTerms()" class="btn-gold w-full py-3 rounded-xl font-extrabold text-sm">
+        Li e Concordo (Ativar &amp; Enviar WhatsApp)
+      </button>
+    </div>
+  </div>
+
+  <!-- Ver Regras (somente leitura) -->
+  <div id="modal-terms-view" class="modal-backdrop hidden">
+    <div class="glass w-full max-w-md rounded-2xl p-5 space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="text-base font-bold text-white">Resumo das Regras</h3>
+        <button onclick="closeModal('modal-terms-view')" class="text-slate-400 text-xl font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">• Desmarcação no dia (&lt;24h): aula dada.<br>• Desmarcação &gt;24h por saúde: abatimento proporcional.<br>• Falta do professor: abatimento automático (ou reposição em caso de saúde).<br>• Trancamento/cancelamento: aviso prévio de 30 dias.<br>• Seus dados nunca são compartilhados.</p>
+      <button onclick="downloadTermsPDF()" class="btn-primary w-full py-2.5 rounded-xl text-xs font-bold text-white">Baixar Termo Completo (PDF)</button>
+    </div>
+  </div>
+
+  <!-- Desmarcar Aula Modal (Pai) -->
+  <div id="modal-cancel" class="modal-backdrop hidden">
+    <div class="glass w-full max-w-sm rounded-2xl p-5 space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="text-base font-bold text-white">Desmarcar Aula</h3>
+        <button onclick="closeModal('modal-cancel')" class="text-slate-400 text-xl font-bold">&times;</button>
+      </div>
+      <p id="cancel-date-label" class="text-xs text-[#d4af37] font-semibold"></p>
+      <div id="cancel-rule-box" class="text-xs p-3 rounded-xl"></div>
+      <textarea id="cancel-reason" rows="4" oninput="countWords(this)" placeholder="Explique o motivo (até 200 palavras)..." class="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-xs text-white placeholder-slate-400"></textarea>
+      <p id="word-count" class="text-[10px] text-right text-slate-400">0 / 200 palavras</p>
+      <label class="flex items-center gap-2 text-xs text-slate-300">
+        <input type="checkbox" id="cancel-health" /> Motivo de saúde
+      </label>
+      <button onclick="confirmCancelLesson()" class="btn-primary w-full py-2.5 rounded-xl text-xs font-bold text-white">Confirmar Desmarcação</button>
+    </div>
+  </div>
+
+  <!-- Marcar Aula ADM Modal -->
+  <div id="modal-adm-lesson" class="modal-backdrop hidden">
+    <div class="glass w-full max-w-sm rounded-2xl p-5 space-y-3 text-center">
+      <h3 class="text-base font-bold text-white">Registrar Aula</h3>
+      <p id="adm-lesson-date-lbl" class="text-xs text-[#d4af37] font-semibold"></p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="setLessonStatusAdm('given')" class="py-3 rounded-xl bg-emerald-600 text-white font-bold text-xs">Confirmar Aula</button>
+        <button onclick="setLessonStatusAdm('absent')" class="py-3 rounded-xl bg-red-600 text-white font-bold text-xs">Marcar Falta</button>
+      </div>
+      <button onclick="closeModal('modal-adm-lesson')" class="w-full py-2 text-xs text-slate-400">Cancelar</button>
+    </div>
+  </div>
+
+  <script>
+    // ======== CONFIGURAÇÕES (TROQUE PELAS SUAS CHAVES DO SUPABASE) ========
+    const SUPABASE_URL = '';      // Ex: 'https://xxxx.supabase.co'
+    const SUPABASE_ANON_KEY = ''; // Apenas a anon key pública (NUNCA a service_role!)
+    const ADMIN_WHATSAPP = '5579999719946';
+    const PIX_EMAIL = 'judamatheus94@gmail.com';
+    const PIX_COPIA_E_COLA = '00020126450014br.gov.bcb.pix0123judamatheus94@gmail.com5204000053039865802BR5925JUDA MATHEUS BRITO DA SIL6007ARACAJU62070503***6304B7BD';
+
+    const sb = (SUPABASE_URL && SUPABASE_ANON_KEY) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    // ======== PWA & INSTALL ========
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+    async function installAndroidPWA() {
+      if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; }
+      else alert('No Android (Chrome), toque nos 3 pontos do navegador e selecione "Instalar aplicativo" ou "Adicionar à tela inicial".');
+    }
+
+    // ======== 3 CLIQUES SECRETOS NO LIVRO ========
+    let bookClicks = 0, bookTimer = null;
+    document.getElementById('secret-book-zone').addEventListener('click', () => {
+      bookClicks++;
+      clearTimeout(bookTimer);
+      bookTimer = setTimeout(() => { bookClicks = 0; }, 1200);
+      if (bookClicks >= 3) { bookClicks = 0; openLoginModal('admin'); }
+    });
+
+    // ======== ESTADO DEMO LOCAL (PERSISTIDO) ========
+    const STORAGE_KEY = 'teacher_juda_demo_v1';
+    const defaultDB = {
+      students: [{
+        id: 'st-1', parentName: 'Carlos Mendes', studentName: 'Lucas Mendes',
+        email: 'pai@exemplo.com', pass: '123456', packageValue: 320, dueDay: 10,
+        weekdays: [2, 4], termsAccepted: false, termsAcceptedAt: null,
+        lessons: {},
+        payments: [{ id: 'pay-1', month: '2026-12', amount: 320, status: 'paid', paidAt: '2026-12-10T14:25:00' }],
+        feedbacks: [{ date: '2026-12-12', text: 'Ótima evolução na pronúncia e no vocabulário do dia a dia!' }]
+      }]
+    };
+    let db = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || defaultDB;
+    function saveDB() { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
+
+    let loginRole = 'parent';
+    let currentStudent = null;
+    let calDate = new Date();
+    let selectedCancelDate = null;
+    let admSelectedStudentId = null;
+    let admSelectedLessonDate = null;
+
+    // ======== MODAIS & UTILITÁRIOS ========
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function toggleAcc(id) { document.getElementById(id).classList.toggle('accordion-open'); }
+    function openLoginModal(role) {
+      loginRole = role;
+      document.getElementById('login-title').textContent = role === 'admin' ? 'Acesso Administrativo' : 'Acesso do Responsável';
+      document.getElementById('login-hint').textContent = role === 'admin' ? 'Demo local: adm@juda.com / admin123' : 'Demo local: pai@exemplo.com / 123456';
+      openModal('modal-login');
+    }
+    function copyPix() {
+      navigator.clipboard.writeText(PIX_COPIA_E_COLA).then(() => alert('Código Pix Copia e Cola copiado!'));
+    }
+    function fmtMoney(v) { return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+    function monthLabel(iso) { const [y,m] = iso.split('-'); return `${m}/${y}`; }
+
+    // ======== LOGIN / LOGOUT ========
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const pass = document.getElementById('login-pass').value;
+      closeModal('modal-login');
+
+      if (sb) {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+        if (error) return alert('Login inválido: ' + error.message);
+        // Com Supabase ativo, carrega perfil via RLS
+      }
+
+      if (loginRole === 'admin') {
+        if (email === 'adm@juda.com' && pass === 'admin123') {
+          document.getElementById('view-landing').classList.add('hidden');
+          document.getElementById('view-admin').classList.remove('hidden');
+          renderAdmin();
+        } else alert('Credenciais administrativas inválidas.');
+        return;
+      }
+      const st = db.students.find(s => s.email.toLowerCase() === email && s.pass === pass);
+      if (!st) return alert('E-mail ou senha incorretos.');
+      currentStudent = st;
+      document.getElementById('view-landing').classList.add('hidden');
+      document.getElementById('view-parent').classList.remove('hidden');
+      renderParent();
+      if (!st.termsAccepted) openModal('modal-terms');
+    }
+
+    function logout() {
+      if (sb) sb.auth.signOut();
+      currentStudent = null;
+      document.getElementById('view-parent').classList.add('hidden');
+      document.getElementById('view-admin').classList.add('hidden');
+      document.getElementById('view-landing').classList.remove('hidden');
+    }
+
+    // ======== TERMO DE ACEITE + WHATSAPP + PDF ========
+    function acceptTerms() {
+      const now = new Date().toISOString();
+      currentStudent.termsAccepted = true;
+      currentStudent.termsAcceptedAt = now;
+      saveDB();
+      closeModal('modal-terms');
+      renderParent();
+      const dt = new Date(now).toLocaleString('pt-BR');
+      const msg = encodeURIComponent(`Olá, Teacher Judá! Eu, ${currentStudent.parentName}, confirmo que li e concordo com o Termo de Compromisso e Regras das Aulas para o(a) aluno(a) ${currentStudent.studentName}. Data/Hora: ${dt}.`);
+      window.open(`https://wa.me/${ADMIN_WHATSAPP}?text=${msg}`, '_blank');
+    }
+
+    function downloadTermsPDF() {
+      if (!currentStudent) return;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.setFillColor(11, 23, 42);
+      doc.rect(0, 0, 210, 34, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(18); doc.setFont('helvetica', 'bold');
+      doc.text('TEACHER JUDÁ — ENGLISH COACH', 105, 16, { align: 'center' });
+      doc.setFontSize(10); doc.setTextColor(212, 175, 55);
+      doc.text('TERMO DE COMPROMISSO E REGRAS DAS AULAS', 105, 25, { align: 'center' });
+
+      doc.setTextColor(30, 41, 59); doc.setFontSize(11); doc.setFont('helvetica', 'normal');
+      let y = 48;
+      const lines = [
+        `Responsável: ${currentStudent.parentName}`,
+        `Aluno(a): ${currentStudent.studentName}`,
+        `Status: ${currentStudent.termsAccepted ? 'ATIVO — Termo Aceito' : 'Pendente'}`,
+        '',
+        'PRIVACIDADE E SEGURANÇA:',
+        'Nenhum dado pessoal é compartilhado com terceiros. A plataforma não solicita',
+        'acesso à agenda, contatos ou arquivos do dispositivo.',
+        '',
+        '1. DESMARCAÇÕES PELO(A) ALUNO(A):',
+        '- No dia da aula (menos de 24h): contabilizada como aula dada.',
+        '- Com mais de 24h de antecedência por motivo de saúde: abatimento proporcional',
+        '  de 1 (uma) aula no próximo pacote.',
+        '',
+        '2. AUSÊNCIA DO PROFESSOR:',
+        '- Por motivo pessoal: abatimento automático de 1 (uma) aula no próximo pacote.',
+        '- Por motivo de saúde: reposição em horário comum ou abatimento proporcional.',
+        '',
+        '3. TRANCAMENTO OU CANCELAMENTO:',
+        '- Aviso prévio de 30 (trinta) dias antes do próximo ciclo. Caso ocorra com o',
+        '  pacote já iniciado, o valor vigente permanece devido.',
+        '',
+        '4. BASE LEGAL:',
+        'Documento regido pelo Código de Defesa do Consumidor (Lei nº 8.078/90) e pelo',
+        'Código Civil Brasileiro.'
+      ];
+      lines.forEach(l => { doc.text(l, 18, y); y += 7; });
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Aceite registrado em: ${currentStudent.termsAcceptedAt ? new Date(currentStudent.termsAcceptedAt).toLocaleString('pt-BR') : '—'}`, 18, y + 10);
+      doc.save(`Termo_TeacherJuda_${currentStudent.studentName.replace(/\s+/g,'_')}.pdf`);
+    }
+
+    // ======== RENDER ÁREA DO PAI ========
+    function isStudentLate(st) {
+      const ym = new Date().toISOString().slice(0,7);
+      const p = st.payments.find(x => x.month === ym);
+      if (p && p.status === 'paid') return false;
+      return new Date().getDate() > st.dueDay;
+    }
+
+    function renderParent() {
+      const st = currentStudent;
+      document.getElementById('p-parent-name').textContent = st.parentName;
+      document.getElementById('p-student-name').textContent = st.studentName;
+      document.getElementById('p-package-value').textContent = fmtMoney(st.packageValue);
+      document.getElementById('p-due-day').textContent = st.dueDay;
+      const ab = document.getElementById('p-active-badge');
+      ab.textContent = st.termsAccepted ? 'Ativo' : 'Pendente';
+      ab.className = st.termsAccepted ? 'badge-ok text-[11px] font-bold px-2.5 py-0.5 rounded-full' : 'badge-gold text-[11px] font-bold px-2.5 py-0.5 rounded-full';
+      const late = isStudentLate(st);
+      const pb = document.getElementById('p-pay-badge');
+      pb.textContent = late ? 'Em atraso' : 'Em dia';
+      pb.className = late ? 'badge-late text-[11px] font-bold px-2.5 py-0.5 rounded-full' : 'badge-ok text-[11px] font-bold px-2.5 py-0.5 rounded-full';
+
+      // Estatísticas
+      const vals = Object.values(st.lessons);
+      document.getElementById('p-stat-given').textContent = vals.filter(v => v.status === 'given').length;
+      document.getElementById('p-stat-cancel').textContent = vals.filter(v => v.status.startsWith('cancelled')).length;
+
+      // Feedbacks
+      document.getElementById('p-feedback-list').innerHTML = st.feedbacks.length
+        ? st.feedbacks.map(f => `<div class="bg-white/5 rounded-xl p-3 border border-white/5"><p class="text-[10px] text-[#d4af37] font-semibold mb-1">${f.date}</p><p>${f.text}</p></div>`).join('')
+        : '<p class="text-slate-400">Nenhum relatório ainda.</p>';
+
+      // Pagamentos + Recibo PDF
+      document.getElementById('p-payment-history').innerHTML = st.payments.map(p => `
+        <div class="bg-white/5 rounded-xl p-3 flex items-center justify-between border border-white/5">
+          <div>
+            <p class="text-xs font-bold text-white">${monthLabel(p.month)} — ${fmtMoney(p.amount)}</p>
+            <p class="text-[10px] ${p.status === 'paid' ? 'text-emerald-400' : 'text-red-400'}">${p.status === 'paid' ? 'Pago em ' + new Date(p.paidAt).toLocaleString('pt-BR') : 'Pendente'}</p>
+          </div>
+          ${p.status === 'paid' ? `<button onclick="downloadReceiptPDF('${p.id}')" class="text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-[#d4af37]/20 text-[#f3d26c] border border-[#d4af37]/40">Recibo Simples</button>` : ''}
+        </div>`).join('');
+
+      renderParentCalendar();
+    }
+
+    function changeMonth(delta) { calDate.setMonth(calDate.getMonth() + delta); renderParentCalendar(); }
+    function renderParentCalendar() {
+      const y = calDate.getFullYear(), m = calDate.getMonth();
+      document.getElementById('cal-month-label').textContent = calDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+      const first = new Date(y, m, 1).getDay();
+      const days = new Date(y, m + 1, 0).getDate();
+      const todayIso = new Date().toISOString().slice(0,10);
+      const grid = document.getElementById('p-cal-grid');
+      grid.innerHTML = '';
+      for (let i = 0; i < first; i++) grid.innerHTML += `<div class="cal-day muted"></div>`;
+      for (let d = 1; d <= days; d++) {
+        const dt = new Date(y, m, d);
+        const iso = dt.toISOString().slice(0,10);
+        const isClass = currentStudent.weekdays.includes(dt.getDay());
+        const l = currentStudent.lessons[iso];
+        let cls = 'cal-day';
+        if (iso === todayIso) cls += ' today';
+        else if (l?.status === 'given') cls += ' given';
+        else if (l?.status?.startsWith('cancelled')) cls += ' cancelled';
+        else if (isClass) cls += ' class-day';
+        grid.innerHTML += `<div class="${cls}" ${isClass ? `onclick="openCancelModal('${iso}')"` : ''}>${d}</div>`;
+      }
+    }
+
+    function openCancelModal(iso) {
+      selectedCancelDate = iso;
+      document.getElementById('cancel-date-label').textContent = 'Data da aula: ' + iso.split('-').reverse().join('/');
+      const diffHours = (new Date(iso + 'T12:00:00') - new Date()) / 36e5;
+      const box = document.getElementById('cancel-rule-box');
+      if (diffHours < 24) {
+        box.className = 'text-xs p-3 rounded-xl bg-red-500/15 border border-red-400/30 text-red-200';
+        box.textContent = 'Atenção: Desmarcação no dia da aula (<24h). Conforme o termo, esta aula será contabilizada como aula dada.';
+      } else {
+        box.className = 'text-xs p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-200';
+        box.textContent = 'Antecedência superior a 24h: caso o motivo seja questão de saúde, poderá ser abatida no próximo pacote.';
+      }
+      document.getElementById('cancel-reason').value = '';
+      document.getElementById('word-count').textContent = '0 / 200 palavras';
+      openModal('modal-cancel');
+    }
+
+    function countWords(el) {
+      const words = el.value.trim().split(/\s+/).filter(Boolean);
+      if (words.length > 200) el.value = words.slice(0, 200).join(' ');
+      document.getElementById('word-count').textContent = `${Math.min(words.length, 200)} / 200 palavras`;
+    }
+
+    function confirmCancelLesson() {
+      const reason = document.getElementById('cancel-reason').value.trim();
+      if (!reason) return alert('Por favor, informe o motivo.');
+      const diffHours = (new Date(selectedCancelDate + 'T12:00:00') - new Date()) / 36e5;
+      const isHealth = document.getElementById('cancel-health').checked;
+      currentStudent.lessons[selectedCancelDate] = {
+        status: diffHours < 24 ? 'cancelled_late' : 'cancelled_24h',
+        reason, isHealth, at: new Date().toISOString()
+      };
+      saveDB();
+      closeModal('modal-cancel');
+      renderParent();
+      alert('Desmarcação registrada com sucesso.');
+    }
+
+    function downloadReceiptPDF(payId) {
+      const p = currentStudent.payments.find(x => x.id === payId);
+      if (!p) return;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.setFillColor(11, 23, 42);
+      doc.rect(0, 0, 210, 34, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(18); doc.setFont('helvetica', 'bold');
+      doc.text('TEACHER JUDÁ — ENGLISH COACH', 105, 16, { align: 'center' });
+      doc.setFontSize(11); doc.setTextColor(212, 175, 55);
+      doc.text('RECIBO SIMPLES DE PAGAMENTO', 105, 25, { align: 'center' });
+
+      const dtStr = new Date(p.paidAt).toLocaleString('pt-BR');
+      const txt = `Eu, Judá Matheus Brito da Silva Gusmão, recebi de ${currentStudent.parentName}, o valor de ${fmtMoney(p.amount)}, em ${dtStr}, referente às aulas do mês de ${monthLabel(p.month)}.`;
+      doc.setTextColor(30, 41, 59); doc.setFontSize(12); doc.setFont('helvetica', 'normal');
+      doc.text(doc.splitTextToSize(txt, 170), 20, 60);
+      doc.setFontSize(10); doc.setTextColor(100, 116, 139);
+      doc.text('Emitido eletronicamente pela plataforma Teacher Judá - English Coach.', 20, 105);
+      doc.save(`Recibo_${currentStudent.studentName.replace(/\s+/g,'_')}_${p.month}.pdf`);
+    }
+
+    // ======== RENDER ÁREA ADM ========
+    function renderAdmin() {
+      let total24h = 0;
+      db.students.forEach(s => Object.values(s.lessons).forEach(l => { if (l.status === 'cancelled_24h') total24h++; }));
+      const pill = document.getElementById('adm-notif-pill');
+      pill.textContent = `${total24h} aviso${total24h === 1 ? '' : 's'} >24h`;
+      pill.classList.toggle('hidden', total24h === 0);
+
+      document.getElementById('adm-student-buttons').innerHTML = db.students.map(s => `
+        <button onclick="selectAdmStudent('${s.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold border ${admSelectedStudentId === s.id ? 'bg-blue-600 border-blue-400 text-white' : 'bg-white/5 border-white/10 text-slate-200'}">
+          ${s.studentName}
+        </button>`).join('');
+
+      const ym = new Date().toISOString().slice(0,7);
+      document.getElementById('adm-payments-list').innerHTML = db.students.map(s => {
+        const pay = s.payments.find(p => p.month === ym);
+        const isPaid = pay?.status === 'paid';
+        const late = isStudentLate(s);
+        return `
+          <div class="bg-white/5 rounded-xl p-3 flex items-center justify-between gap-2 border border-white/10">
+            <div>
+              <p class="text-xs font-bold text-white">${s.studentName} <span class="font-normal text-slate-400">(${s.parentName})</span></p>
+              <p class="text-[11px] text-slate-300">${fmtMoney(s.packageValue)} • Venc. dia ${s.dueDay}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="${late ? 'badge-late' : 'badge-ok'} text-[10px] font-bold px-2 py-0.5 rounded-full">${isPaid ? 'Pago' : (late ? 'Atraso' : 'Em dia')}</span>
+              <button onclick="toggleAdmPayment('${s.id}')" class="text-[10px] font-bold px-2.5 py-1.5 rounded-lg ${isPaid ? 'bg-red-500/20 text-red-300' : 'bg-emerald-500/20 text-emerald-300'}">
+                ${isPaid ? 'Reverter' : 'Confirmar'}
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function handleAddStudent(e) {
+      e.preventDefault();
+      const wks = Array.from(document.querySelectorAll('input[name="wk"]:checked')).map(c => Number(c.value));
+      db.students.push({
+        id: 'st-' + Date.now(),
+        parentName: document.getElementById('new-parent').value.trim(),
+        studentName: document.getElementById('new-student').value.trim(),
+        email: document.getElementById('new-email').value.trim(),
+        pass: document.getElementById('new-pass').value,
+        packageValue: Number(document.getElementById('new-value').value),
+        dueDay: Number(document.getElementById('new-due').value),
+        weekdays: wks.length ? wks : [1, 3],
+        termsAccepted: false, termsAcceptedAt: null,
+        lessons: {}, payments: [], feedbacks: []
+      });
+      saveDB(); e.target.reset(); renderAdmin();
+      alert('Cadastro salvo! (Para persistência em nuvem, conecte as chaves do Supabase.)');
+    }
+
+    function selectAdmStudent(id) {
+      admSelectedStudentId = id;
+      const st = db.students.find(s => s.id === id);
+      document.getElementById('adm-student-detail').classList.remove('hidden');
+      document.getElementById('adm-sel-name').textContent = `${st.studentName} — Resp.: ${st.parentName}`;
+      const c24 = Object.values(st.lessons).filter(l => l.status === 'cancelled_24h').length;
+      document.getElementById('adm-sel-cancel-count').textContent = `${c24} >24h`;
+      const now = new Date();
+      const start = new Date(now); start.setDate(now.getDate() - now.getDay());
+      const names = ['D','S','T','Q','Q','S','S'];
+      let html = '';
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(start); d.setDate(start.getDate() + i);
+        const iso = d.toISOString().slice(0,10);
+        const l = st.lessons[iso];
+        let bg = 'bg-white/5 text-slate-300';
+        if (l?.status === 'given') bg = 'bg-emerald-600/40 text-emerald-200 border border-emerald-400/40';
+        else if (l?.status === 'absent') bg = 'bg-red-600/40 text-red-200 border border-red-400/40';
+        else if (l?.status?.startsWith('cancelled')) bg = 'bg-amber-600/40 text-amber-200 border border-amber-400/40';
+        else if (st.weekdays.includes(i)) bg = 'bg-[#bfd3ea] text-slate-900 font-bold';
+        html += `<button onclick="openAdmLessonModal('${iso}')" class="rounded-xl py-2 text-xs ${bg}"><div>${names[i]}</div><div>${d.getDate()}</div></button>`;
+      }
+      document.getElementById('adm-week-grid').innerHTML = html;
+      renderAdmin();
+    }
+
+    function openAdmLessonModal(iso) {
+      admSelectedLessonDate = iso;
+      document.getElementById('adm-lesson-date-lbl').textContent = iso.split('-').reverse().join('/');
+      openModal('modal-adm-lesson');
+    }
+
+    function setLessonStatusAdm(status) {
+      const st = db.students.find(s => s.id === admSelectedStudentId);
+      st.lessons[admSelectedLessonDate] = { status, at: new Date().toISOString() };
+      saveDB(); closeModal('modal-adm-lesson'); selectAdmStudent(st.id);
+    }
+
+    function sendFeedback() {
+      const text = document.getElementById('adm-feedback-input').value.trim();
+      if (!text || !admSelectedStudentId) return;
+      const st = db.students.find(s => s.id === admSelectedStudentId);
+      st.feedbacks.unshift({ date: new Date().toLocaleDateString('pt-BR'), text });
+      saveDB(); document.getElementById('adm-feedback-input').value = '';
+      alert('Relatório enviado para a área do responsável!');
+    }
+
+    function toggleAdmPayment(id) {
+      const st = db.students.find(s => s.id === id);
+      const ym = new Date().toISOString().slice(0,7);
+      let pay = st.payments.find(p => p.month === ym);
+      if (pay?.status === 'paid') { pay.status = 'pending'; pay.paidAt = null; }
+      else if (pay) { pay.status = 'paid'; pay.paidAt = new Date().toISOString(); }
+      else st.payments.unshift({ id: 'pay-' + Date.now(), month: ym, amount: st.packageValue, status: 'paid', paidAt: new Date().toISOString() });
+      saveDB(); renderAdmin();
+    }
+
+    function exportPaymentsPeriodPDF() {
+      const start = document.getElementById('pdf-start').value;
+      const end = document.getElementById('pdf-end').value;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.setFillColor(11, 23, 42);
+      doc.rect(0, 0, 210, 30, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(15); doc.setFont('helvetica', 'bold');
+      doc.text('RELATÓRIO DE PAGAMENTOS — TEACHER JUDÁ', 105, 19, { align: 'center' });
+      doc.setTextColor(30, 41, 59); doc.setFontSize(10); doc.setFont('helvetica', 'normal');
+      let y = 42, total = 0;
+      doc.text(`Período: ${start || 'Início'} até ${end || 'Hoje'}`, 16, y); y += 10;
+      db.students.forEach(s => {
+        s.payments.forEach(p => {
+          if (p.status !== 'paid') return;
+          const d = (p.paidAt || '').slice(0,10);
+          if ((start && d < start) || (end && d > end)) return;
+          total += Number(p.amount);
+          doc.text(`${s.studentName} (${s.parentName}) — ${monthLabel(p.month)} — ${fmtMoney(p.amount)} — Pago em ${d}`, 16, y);
+          y += 7;
+        });
+      });
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Total recebido no período: ${fmtMoney(total)}`, 16, y + 6);
+      doc.save('Relatorio_Pagamentos_Teacher_Juda.pdf');
+    }
+  </script>
+</body>
+</html>
