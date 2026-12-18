@@ -331,7 +331,7 @@
         </button>
         <div class="accordion-content">
           <div class="accordion-inner pt-4">
-            <form onsubmit="handleAddStudent(event)" class="space-y-3 text-sm">
+            <form onsubmit="handleAddStudent(event)" autocomplete="off" class="space-y-3 text-sm">
               <input id="new-parent" required placeholder="Nome do pai/responsável" class="w-full bg-white/10 border border-white/40 rounded-xl px-3.5 py-2.5 text-white placeholder-white/60 focus:outline-none focus:border-white" />
               <input id="new-student" required placeholder="Nome do aluno(a)" class="w-full bg-white/10 border border-white/40 rounded-xl px-3.5 py-2.5 text-white placeholder-white/60 focus:outline-none focus:border-white" />
               <div class="grid grid-cols-2 gap-2.5">
@@ -379,7 +379,7 @@
                 <p id="adm-sel-name" class="font-bold text-white text-sm"></p>
                 <div class="flex items-center gap-2">
                   <span id="adm-sel-cancel-count" class="badge-white text-[10px] font-bold px-2 py-0.5 rounded-full">0 &gt;24h</span>
-                  <button onclick="openDeleteModal()" class="btn-red text-[10px] font-bold px-2.5 py-1 rounded-lg">
+                  <button type="button" onclick="openDeleteModal(admSelectedStudentId)" class="btn-red text-[10px] font-bold px-2.5 py-1 rounded-lg">
                     Excluir
                   </button>
                 </div>
@@ -433,9 +433,22 @@
         <h3 id="login-title" class="text-lg font-extrabold text-white">Acesso do Responsável</h3>
         <button onclick="closeModal('modal-login')" class="text-white/80 hover:text-white text-2xl font-bold leading-none">&times;</button>
       </div>
-      <form onsubmit="handleLogin(event)" class="space-y-3">
-        <input id="login-email" type="text" required placeholder="Usuário" class="w-full bg-white/10 border border-white/40 rounded-xl px-4 py-3 text-sm text-white placeholder-white/60 focus:outline-none focus:border-white" />
-        <input id="login-pass" type="password" required placeholder="Senha" class="w-full bg-white/10 border border-white/40 rounded-xl px-4 py-3 text-sm text-white placeholder-white/60 focus:outline-none focus:border-white" />
+      <form onsubmit="handleLogin(event)" autocomplete="off" class="space-y-3">
+        <input id="login-email" type="text" autocomplete="off" required placeholder="Usuário" class="w-full bg-white/10 border border-white/40 rounded-xl px-4 py-3 text-sm text-white placeholder-white/60 focus:outline-none focus:border-white" />
+        <div class="relative">
+          <input id="login-pass" type="password" autocomplete="new-password" required placeholder="Senha" class="w-full bg-white/10 border border-white/40 rounded-xl pl-4 pr-11 py-3 text-sm text-white placeholder-white/60 focus:outline-none focus:border-white" />
+          <button type="button" aria-label="Segurar para ver senha"
+            onpointerdown="peekPassword(true)"
+            onpointerup="peekPassword(false)"
+            onpointerleave="peekPassword(false)"
+            onpointercancel="peekPassword(false)"
+            class="absolute right-3 top-1/2 -translate-y-1/2 text-white/75 hover:text-white p-1 select-none touch-none">
+            <svg id="eye-icon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+        </div>
         <button type="submit" class="btn-red w-full py-3 rounded-xl font-bold text-sm">Entrar</button>
       </form>
       <p id="login-hint" class="text-[11px] text-white/75 text-center">Digite seu usuário e senha</p>
@@ -588,17 +601,36 @@
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
     function toggleAcc(id) { document.getElementById(id).classList.toggle('accordion-open'); }
+
+    function clearLoginFields() {
+      const emailEl = document.getElementById('login-email');
+      const passEl = document.getElementById('login-pass');
+      if (emailEl) emailEl.value = '';
+      if (passEl) {
+        passEl.value = '';
+        passEl.type = 'password';
+      }
+    }
+
+    function peekPassword(show) {
+      const passEl = document.getElementById('login-pass');
+      if (passEl) passEl.type = show ? 'text' : 'password';
+    }
+
     function openLoginModal(role) {
       loginRole = role;
+      clearLoginFields();
       document.getElementById('login-title').textContent = role === 'admin' ? 'Acesso Administrativo' : 'Acesso do Responsável';
       document.getElementById('login-hint').textContent = 'Digite seu usuário e senha';
       openModal('modal-login');
     }
+
     function copyPix() {
       navigator.clipboard.writeText(PIX_COPIA_E_COLA).then(() => notify('Código Pix Copia e Cola copiado!', 'success'));
     }
     function fmtMoney(v) { return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
     function monthLabel(iso) { const [y,m] = iso.split('-'); return `${m}/${y}`; }
+    function fmtDateBR(iso) { return iso ? iso.split('-').reverse().join('/') : ''; }
 
     // ======== CARREGAR DADOS DO SUPABASE ========
     async function loadStudentDetails(stRow, parentName) {
@@ -658,6 +690,7 @@
           await sb.auth.signOut();
           return notify('Acesso negado: este usuário não é administrador.', 'error');
         }
+        clearLoginFields();
         document.getElementById('view-landing').classList.add('hidden');
         document.getElementById('view-admin').classList.remove('hidden');
         await loadAllStudentsAdmin();
@@ -673,6 +706,7 @@
         .single();
 
       if (!stRow) return notify('Nenhum aluno vinculado a este responsável.', 'error');
+      clearLoginFields();
       currentStudent = await loadStudentDetails(stRow, profile?.full_name);
       document.getElementById('view-landing').classList.add('hidden');
       document.getElementById('view-parent').classList.remove('hidden');
@@ -684,6 +718,8 @@
       sb.auth.signOut();
       currentStudent = null;
       admSelectedStudentId = null;
+      clearLoginFields();
+      document.getElementById('adm-student-detail').classList.add('hidden');
       document.getElementById('view-parent').classList.add('hidden');
       document.getElementById('view-admin').classList.add('hidden');
       document.getElementById('view-landing').classList.remove('hidden');
@@ -831,7 +867,7 @@
       const wd = new Date(iso + 'T12:00:00').getDay();
       if (UNAVAILABLE_WEEKDAYS.includes(wd)) return notify('Este dia está indisponível.', 'info');
       selectedCancelDate = iso;
-      document.getElementById('cancel-date-label').textContent = 'Data da aula: ' + iso.split('-').reverse().join('/');
+      document.getElementById('cancel-date-label').textContent = 'Data da aula: ' + fmtDateBR(iso);
       const diffHours = (new Date(iso + 'T12:00:00') - new Date()) / 36e5;
       const box = document.getElementById('cancel-rule-box');
       if (diffHours < 24) {
@@ -904,7 +940,7 @@
 
       document.getElementById('adm-student-buttons').innerHTML = db.students.length
         ? db.students.map(s => `
-          <button onclick="selectAdmStudent('${s.id}')" class="btn-red px-3.5 py-2 rounded-xl text-xs font-bold transition ${admSelectedStudentId === s.id ? 'ring-2 ring-white shadow-lg' : 'opacity-85 hover:opacity-100'}">
+          <button type="button" onclick="selectAdmStudent('${s.id}')" class="btn-red px-3.5 py-2 rounded-xl text-xs font-bold transition ${admSelectedStudentId === s.id ? 'ring-2 ring-white shadow-lg' : 'opacity-85 hover:opacity-100'}">
             ${s.studentName}
           </button>`).join('')
         : '<p class="text-xs text-white/75">Nenhum aluno cadastrado ainda.</p>';
@@ -1005,12 +1041,22 @@
         html += `<button onclick="openAdmLessonModal('${iso}')" class="rounded-xl py-2 text-xs ${bg}"><div>${names[i]}</div><div>${d.getDate()}</div></button>`;
       }
       document.getElementById('adm-week-grid').innerHTML = html;
-      renderAdmin();
+
+      // Atualiza destaque visual do botão do aluno selecionado
+      document.querySelectorAll('#adm-student-buttons button').forEach(btn => {
+        const isSelected = btn.textContent.trim() === st.studentName;
+        btn.classList.toggle('ring-2', isSelected);
+        btn.classList.toggle('ring-white', isSelected);
+        btn.classList.toggle('shadow-lg', isSelected);
+        btn.classList.toggle('opacity-85', !isSelected);
+      });
     }
 
-    function openDeleteModal() {
-      const st = db.students.find(s => s.id === admSelectedStudentId);
-      if (!st) return;
+    function openDeleteModal(id) {
+      const targetId = id || admSelectedStudentId || (db.students[0] && db.students[0].id);
+      const st = db.students.find(s => s.id === targetId);
+      if (!st) return notify('Selecione um aluno para excluir.', 'info');
+      admSelectedStudentId = st.id;
       document.getElementById('delete-modal-text').textContent =
         `Tem certeza que deseja excluir o cadastro de "${st.studentName}" (Resp.: ${st.parentName})? Todas as aulas, pagamentos, relatórios e o login vinculados serão removidos.`;
       openModal('modal-delete');
@@ -1042,12 +1088,13 @@
       const wd = new Date(iso + 'T12:00:00').getDay();
       if (UNAVAILABLE_WEEKDAYS.includes(wd)) return notify('Este dia está indisponível.', 'info');
       admSelectedLessonDate = iso;
-      document.getElementById('adm-lesson-date-lbl').textContent = iso.split('-').reverse().join('/');
+      document.getElementById('adm-lesson-date-lbl').textContent = fmtDateBR(iso);
       openModal('modal-adm-lesson');
     }
 
     async function setLessonStatusAdm(status) {
       const st = db.students.find(s => s.id === admSelectedStudentId);
+      if (!st) return;
       const { error } = await sb.from('lessons').upsert({
         student_id: st.id,
         lesson_date: admSelectedLessonDate,
@@ -1080,6 +1127,7 @@
 
     async function toggleAdmPayment(id) {
       const st = db.students.find(s => s.id === id);
+      if (!st) return;
       const ym = new Date().toISOString().slice(0,7);
       let pay = st.payments.find(p => p.month === ym);
       const newStatus = pay?.status === 'paid' ? 'pending' : 'paid';
@@ -1112,14 +1160,14 @@
       doc.text('RELATÓRIO DE PAGAMENTOS — TEACHER JUDÁ', 105, 19, { align: 'center' });
       doc.setTextColor(30, 41, 59); doc.setFontSize(10); doc.setFont('helvetica', 'normal');
       let y = 42, total = 0;
-      doc.text(`Período: ${start || 'Início'} até ${end || 'Hoje'}`, 16, y); y += 10;
+      doc.text(`Período: ${start ? fmtDateBR(start) : 'Início'} até ${end ? fmtDateBR(end) : 'Hoje'}`, 16, y); y += 10;
       db.students.forEach(s => {
         s.payments.forEach(p => {
           if (p.status !== 'paid') return;
           const d = (p.paidAt || '').slice(0,10);
           if ((start && d < start) || (end && d > end)) return;
           total += Number(p.amount);
-          doc.text(`${s.studentName} (${s.parentName}) — ${monthLabel(p.month)} — ${fmtMoney(p.amount)} — Pago em ${d}`, 16, y);
+          doc.text(`${s.studentName} (${s.parentName}) — ${monthLabel(p.month)} — ${fmtMoney(p.amount)} — Pago em ${fmtDateBR(d)}`, 16, y);
           y += 7;
         });
       });
