@@ -7,15 +7,15 @@
   "theme_color": "#071946",
   "icons": [
     {
-      "src": "appjudalogo.webp",
+      "src": "appjudalogo.png",
       "sizes": "192x192",
-      "type": "image/webp",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "appjudalogo.webp",
+      "src": "appjudalogo.png",
       "sizes": "512x512",
-      "type": "image/webp",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
