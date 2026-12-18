@@ -761,9 +761,7 @@
       const logoData = await loadLogoDataUrl('appjudalogo.webp');
       let textStartY = 22;
       if (logoData) {
-        doc.setFillColor(255, 255, 255);
-        doc.roundedRect((pageW / 2) - 12, 7, 24, 24, 4, 4, 'F');
-        doc.addImage(logoData, 'PNG', (pageW / 2) - 11, 8, 22, 22);
+                doc.addImage(logoData, 'PNG', (pageW / 2) - 11, 8, 22, 22);
         textStartY = 39;
       }
 
