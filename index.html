@@ -6,7 +6,7 @@
   <title>Teacher Judá — English Coach</title>
   <meta name="theme-color" content="#071946" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="appjudalogo.webp" />
+  <link rel="apple-touch-icon" href="appjudalogo.png" />
   <style>html, body { background-color: #071946 !important; }</style>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -31,7 +31,7 @@
     .bg-hero {
       background:
         linear-gradient(180deg, rgba(7,25,70,0.45) 0%, rgba(10,36,99,0.86) 68%, rgba(7,25,70,0.98) 100%),
-        url('appjudalogo.webp') center 28% / cover no-repeat,
+        url('appjudalogo.png') center 28% / cover no-repeat,
         var(--flag-blue-dark);
     }
     .card-flag {
@@ -167,7 +167,7 @@
   <section id="view-parent" class="hidden min-h-screen pb-12">
     <header class="sticky top-0 z-30 px-4 py-3 flex items-center justify-between bg-[#071946]/95 backdrop-blur border-b-2 border-white/40">
       <div class="flex items-center gap-2.5">
-        <img src="appjudalogo.webp" alt="Logo" class="w-9 h-9 rounded-lg object-cover border border-white/50" />
+        <img src="appjudalogo.png" alt="Logo" class="w-9 h-9 rounded-lg object-cover border border-white/50" />
         <div>
           <p class="text-xs font-extrabold text-white leading-tight">TEACHER JUDÁ</p>
           <p class="text-[10px] text-red-400 font-bold tracking-widest">ENGLISH COACH</p>
@@ -305,7 +305,7 @@
   <section id="view-admin" class="hidden min-h-screen pb-14">
     <header class="sticky top-0 z-30 px-4 py-3 flex items-center justify-between bg-[#071946]/95 backdrop-blur border-b-2 border-white/40">
       <div class="flex items-center gap-2.5">
-        <img src="appjudalogo.webp" alt="Logo" class="w-9 h-9 rounded-lg object-cover border border-white/50" />
+        <img src="appjudalogo.png" alt="Logo" class="w-9 h-9 rounded-lg object-cover border border-white/50" />
         <div>
           <p class="text-xs font-extrabold text-white leading-tight">PAINEL ADM</p>
           <p class="text-[10px] text-red-400 font-bold tracking-widest">TEACHER JUDÁ</p>
@@ -768,7 +768,7 @@
       doc.rect(0, 50, pageW, 2.5, 'F');
 
       // Logo centralizada no topo
-      const logoData = await loadLogoDataUrl('appjudalogo.webp');
+      const logoData = await loadLogoDataUrl('appjudalogo.png');
       let textStartY = 22;
       if (logoData) {
         doc.addImage(logoData, 'PNG', (pageW / 2) - 11, 8, 22, 22);
@@ -1021,7 +1021,7 @@
       notify('Desmarcação registrada com sucesso!', 'success');
     }
 
-    function loadLogoDataUrl(src = 'appjudalogo.webp') {
+    function loadLogoDataUrl(src = 'appjudalogo.png') {
       return new Promise((resolve) => {
         const img = new Image();
         img.crossOrigin = 'anonymous';
@@ -1056,7 +1056,7 @@
       doc.rect(0, 56, pageW, 2.5, 'F');
 
       // Logo centralizada no topo
-      const logoData = await loadLogoDataUrl('appjudalogo.webp');
+      const logoData = await loadLogoDataUrl('appjudalogo.png');
       let textStartY = 24;
       if (logoData) {
         doc.addImage(logoData, 'PNG', (pageW / 2) - 12, 9, 24, 24);
