@@ -910,26 +910,148 @@
       notify('Desmarcação registrada com sucesso!', 'success');
     }
 
-    function downloadReceiptPDF(payId) {
+    function loadLogoDataUrl(src = 'appjudalogo.webp') {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth || 200;
+            canvas.height = img.naturalHeight || 200;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            resolve(canvas.toDataURL('image/png'));
+          } catch {
+            resolve(null);
+          }
+        };
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    async function downloadReceiptPDF(payId) {
       const p = currentStudent.payments.find(x => x.id === payId);
       if (!p) return;
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF();
+      const pageW = 210;
+
+      // Cabeçalho azul-marinho com faixa vermelha inferior
       doc.setFillColor(10, 36, 99);
-      doc.rect(0, 0, 210, 34, 'F');
+      doc.rect(0, 0, pageW, 56, 'F');
+      doc.setFillColor(220, 38, 38);
+      doc.rect(0, 56, pageW, 2.5, 'F');
+
+      // Logo centralizada no topo
+      const logoData = await loadLogoDataUrl('appjudalogo.webp');
+      let textStartY = 24;
+      if (logoData) {
+        doc.setFillColor(255, 255, 255);
+        doc.roundedRect((pageW / 2) - 13, 8, 26, 26, 4, 4, 'F');
+        doc.addImage(logoData, 'PNG', (pageW / 2) - 12, 9, 24, 24);
+        textStartY = 43;
+      }
+
       doc.setTextColor(255, 255, 255);
-      doc.setFontSize(18); doc.setFont('helvetica', 'bold');
-      doc.text('TEACHER JUDÁ — ENGLISH COACH', 105, 16, { align: 'center' });
-      doc.setFontSize(11); doc.setTextColor(252, 165, 165);
-      doc.text('RECIBO SIMPLES DE PAGAMENTO', 105, 25, { align: 'center' });
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.text('TEACHER JUDÁ', pageW / 2, textStartY, { align: 'center' });
+      doc.setFontSize(10);
+      doc.setTextColor(252, 165, 165);
+      doc.text('ENGLISH COACH', pageW / 2, textStartY + 6, { align: 'center' });
 
+      // Título do recibo
+      doc.setTextColor(10, 36, 99);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(16);
+      doc.text('RECIBO DE PAGAMENTO', pageW / 2, 78, { align: 'center' });
+
+      doc.setDrawColor(220, 38, 38);
+      doc.setLineWidth(0.8);
+      doc.line(70, 82, 140, 82);
+
+      // Caixa de destaque com o valor
+      doc.setFillColor(241, 245, 249);
+      doc.setDrawColor(10, 36, 99);
+      doc.setLineWidth(0.5);
+      doc.roundedRect(55, 92, 100, 26, 4, 4, 'FD');
+
+      doc.setTextColor(100, 116, 139);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.text('VALOR RECEBIDO', pageW / 2, 100, { align: 'center' });
+
+      doc.setTextColor(10, 36, 99);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(22);
+      doc.text(fmtMoney(p.amount), pageW / 2, 112, { align: 'center' });
+
+      // Texto principal centralizado e maior
       const dtStr = new Date(p.paidAt).toLocaleString('pt-BR');
-      const txt = `Eu, Judá Matheus Brito da Silva Gusmão, recebi de ${currentStudent.parentName}, o valor de ${fmtMoney(p.amount)}, em ${dtStr}, referente às aulas do mês de ${monthLabel(p.month)}.`;
-      doc.setTextColor(30, 41, 59); doc.setFontSize(12); doc.setFont('helvetica', 'normal');
-      doc.text(doc.splitTextToSize(txt, 170), 20, 60);
-      doc.save(`Recibo_${currentStudent.studentName.replace(/\s+/g,'_')}_${p.month}.pdf`);
-    }
+      const refStr = monthLabel(p.month);
 
+      doc.setTextColor(30, 41, 59);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(13);
+
+      const corpo = `Eu, Judá Matheus Brito da Silva Gusmão, declaro para os devidos fins que recebi de ${currentStudent.parentName}, a importância de ${fmtMoney(p.amount)}, referente ao pagamento do pacote de aulas particulares de língua inglesa do(a) aluno(a) ${currentStudent.studentName}, correspondente ao mês de referência ${refStr}.`;
+      const corpoLines = doc.splitTextToSize(corpo, 155);
+      doc.text(corpoLines, pageW / 2, 138, { align: 'center', lineHeightFactor: 1.5 });
+
+      const yAposCorpo = 138 + corpoLines.length * 8 + 6;
+      doc.setFontSize(11.5);
+      doc.setTextColor(71, 85, 105);
+      doc.text('Pagamento confirmado e quitado integralmente para o período acima.', pageW / 2, yAposCorpo, { align: 'center' });
+
+      // Resumo estruturado centralizado
+      const boxY = yAposCorpo + 14;
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(30, boxY, 150, 46, 3, 3, 'FD');
+
+      doc.setFontSize(11);
+      const detalhes = [
+        ['Aluno(a):', currentStudent.studentName],
+        ['Responsável:', currentStudent.parentName],
+        ['Mês de Referência:', refStr],
+        ['Forma de Pagamento:', 'Pix'],
+        ['Data e Hora:', dtStr]
+      ];
+      let rowY = boxY + 9;
+      detalhes.forEach(([label, val]) => {
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(10, 36, 99);
+        doc.text(label, 38, rowY);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(30, 41, 59);
+        doc.text(String(val), 172, rowY, { align: 'right' });
+        rowY += 8;
+      });
+
+      // Assinatura centralizada
+      const sigY = 250;
+      doc.setDrawColor(10, 36, 99);
+      doc.setLineWidth(0.5);
+      doc.line(60, sigY, 150, sigY);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(10, 36, 99);
+      doc.text('Judá Matheus Brito da Silva Gusmão', pageW / 2, sigY + 7, { align: 'center' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(100, 116, 139);
+      doc.text('Teacher Judá — English Coach • Aracaju, SE', pageW / 2, sigY + 13, { align: 'center' });
+
+      // Rodapé discreto
+      doc.setFontSize(8.5);
+      doc.setTextColor(148, 163, 184);
+      doc.text('Recibo emitido digitalmente pelo aplicativo Teacher Judá.', pageW / 2, 286, { align: 'center' });
+
+      doc.save(`Recibo_${currentStudent.studentName.replace(/\s+/g,'_')}_${p.month}.pdf`);
+      notify('Recibo em PDF baixado!', 'success');
+    }
     // ======== RENDER ÁREA ADM ========
     function renderAdmin() {
       let total24h = 0;
