@@ -1,5 +1,5 @@
-const CACHE_NAME = 'teacher-juda-v1';
-const ASSETS = ['./', './index.html', './manifest.json', './appjudalogo.webp', './pixqrcode.jpg'];
+const CACHE_NAME = 'teacher-juda-v2';
+const ASSETS = ['./', './index.html', './manifest.json', './appjudalogo.png', './pixqrcode.jpg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));
