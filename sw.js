@@ -1,4 +1,4 @@
-const CACHE_NAME = 'teacher-juda-v2';
+const CACHE_NAME = 'teacher-juda-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './appjudalogo.png', './pixqrcode.jpg'];
 
 self.addEventListener('install', (e) => {
