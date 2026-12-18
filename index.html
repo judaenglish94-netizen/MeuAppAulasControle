@@ -60,7 +60,7 @@
       border-top: 1px solid rgba(255, 255, 255, 0.2);
     }
     .accordion-open .accordion-content {
-      max-height: 2400px;
+      max-height: 2800px;
     }
     .accordion-open .chevron {
       transform: rotate(180deg);
@@ -86,7 +86,13 @@
       opacity: 0.65;
     }
     .cal-day.class-day { background: #dbeafe; color: #0a2463; font-weight: 800; }
-    .cal-day.today { background: #dc2626; color: #fff; font-weight: 800; }
+    .cal-day.today { background: #0a2463; color: #fff; font-weight: 800; }
+    .cal-day.holiday {
+      background: #dc2626 !important;
+      color: #ffffff !important;
+      font-weight: 800;
+      box-shadow: 0 0 0 2px #991b1b;
+    }
     .cal-day.cancelled { background: #fee2e2; color: #b91c1c; font-weight: 800; }
     .cal-day.given { background: #d1fae5; color: #047857; font-weight: 800; }
 
@@ -227,11 +233,14 @@
               <div id="p-cal-grid" class="grid grid-cols-6 gap-1"></div>
               <div class="flex flex-wrap gap-3 mt-3 pt-2 border-t border-slate-200 text-[10px] text-slate-700 font-semibold">
                 <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#dbeafe] border border-[#0a2463] inline-block"></i> Dia de aula</span>
-                <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#dc2626] inline-block"></i> Hoje</span>
+                <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#0a2463] inline-block"></i> Hoje</span>
+                <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#dc2626] inline-block"></i> Feriado</span>
                 <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#d1fae5] inline-block"></i> Dada</span>
                 <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#fee2e2] inline-block"></i> Desmarcada</span>
                 <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-slate-200 border border-slate-300 inline-block"></i> Indisponível (Ter/Qui)</span>
               </div>
+              <!-- Aviso de feriados do mês -->
+              <div id="p-holiday-notice" class="hidden mt-3 p-2.5 rounded-xl bg-red-600 text-white text-[11px] font-semibold leading-snug"></div>
             </div>
           </div>
         </div>
@@ -318,6 +327,26 @@
     </header>
 
     <main class="max-w-lg mx-auto px-4 pt-5 space-y-4">
+
+      <!-- Cortina ADM 0: Minhas aulas de hoje -->
+      <div class="card-flag rounded-2xl overflow-hidden" id="acc-a-today">
+        <button onclick="toggleAcc('acc-a-today')" class="w-full px-5 py-4 flex items-center justify-between text-left">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-red-600 text-white border border-white/60 flex items-center justify-center font-bold">🕒</span>
+            <div>
+              <p class="font-bold text-white text-sm">Minhas aulas de hoje</p>
+              <p id="adm-today-subtitle" class="text-[11px] text-white/75">Agenda automática do dia</p>
+            </div>
+          </div>
+          <svg class="w-5 h-5 text-white chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="accordion-content">
+          <div class="accordion-inner pt-4">
+            <div id="adm-today-table-wrap"></div>
+          </div>
+        </div>
+      </div>
+
       <!-- Cortina ADM 1: Cadastrar Pai/Aluno -->
       <div class="card-flag rounded-2xl overflow-hidden" id="acc-a-new">
         <button onclick="toggleAcc('acc-a-new')" class="w-full px-5 py-4 flex items-center justify-between text-left">
@@ -335,13 +364,15 @@
             <form onsubmit="handleAddStudent(event)" autocomplete="off" class="space-y-3 text-sm">
               <input id="new-parent" required placeholder="Nome do pai/responsável" class="w-full bg-white/10 border border-white/40 rounded-xl px-3.5 py-2.5 text-white placeholder-white/60 focus:outline-none focus:border-white" />
               <input id="new-student" required placeholder="Nome do aluno(a)" class="w-full bg-white/10 border border-white/40 rounded-xl px-3.5 py-2.5 text-white placeholder-white/60 focus:outline-none focus:border-white" />
+              <input id="new-phone" type="tel" required placeholder="WhatsApp do pai (ex.: 79999999999) — protegido" class="w-full bg-white/10 border border-white/40 rounded-xl px-3.5 py-2.5 text-white placeholder-white/60 focus:outline-none focus:border-white" />
               <div class="grid grid-cols-2 gap-2.5">
                 <input id="new-email" type="text" required placeholder="Usuário (ex.: maria)" class="bg-white/10 border border-white/40 rounded-xl px-3.5 py-2.5 text-white placeholder-white/60 focus:outline-none focus:border-white" />
                 <input id="new-pass" type="text" required minlength="6" placeholder="Senha (mín. 6)" class="bg-white/10 border border-white/40 rounded-xl px-3.5 py-2.5 text-white placeholder-white/60 focus:outline-none focus:border-white" />
               </div>
-              <div class="grid grid-cols-2 gap-2.5">
-                <input id="new-value" type="number" step="0.01" required placeholder="Valor do pacote (R$)" class="bg-white/10 border border-white/40 rounded-xl px-3.5 py-2.5 text-white placeholder-white/60 focus:outline-none focus:border-white" />
-                <input id="new-due" type="number" min="1" max="31" required placeholder="Dia venc. (1-31)" class="bg-white/10 border border-white/40 rounded-xl px-3.5 py-2.5 text-white placeholder-white/60 focus:outline-none focus:border-white" />
+              <div class="grid grid-cols-3 gap-2.5">
+                <input id="new-value" type="number" step="0.01" required placeholder="Valor (R$)" class="bg-white/10 border border-white/40 rounded-xl px-3 py-2.5 text-white placeholder-white/60 focus:outline-none focus:border-white" />
+                <input id="new-due" type="number" min="1" max="31" required placeholder="Venc. (1-31)" class="bg-white/10 border border-white/40 rounded-xl px-3 py-2.5 text-white placeholder-white/60 focus:outline-none focus:border-white" />
+                <input id="new-time" type="time" required title="Horário da aula" class="bg-white/10 border border-white/40 rounded-xl px-2.5 py-2.5 text-white focus:outline-none focus:border-white" />
               </div>
               <div>
                 <p class="text-xs text-white/85 mb-1.5 font-semibold">Dias de aula na semana (terça e quinta indisponíveis):</p>
@@ -385,6 +416,13 @@
                   </button>
                 </div>
               </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="adm-edit-phone" type="tel" placeholder="WhatsApp do pai" class="bg-white/10 border border-white/35 rounded-xl px-3 py-2 text-xs text-white placeholder-white/60 focus:outline-none focus:border-white" />
+                <div class="flex gap-1.5">
+                  <input id="adm-edit-time" type="time" title="Horário da aula" class="flex-1 bg-white/10 border border-white/35 rounded-xl px-2 py-2 text-xs text-white focus:outline-none focus:border-white" />
+                  <button type="button" onclick="saveStudentContactAndTime()" class="btn-red text-[10px] font-bold px-2.5 rounded-xl">Salvar</button>
+                </div>
+              </div>
               <p class="text-[11px] text-white/80">Semana atual (terça e quinta bloqueadas) — clique no dia disponível:</p>
               <div id="adm-week-grid" class="grid grid-cols-6 gap-1.5 text-center"></div>
               <div class="pt-3 border-t border-white/25 space-y-2">
@@ -392,11 +430,54 @@
                 <button onclick="sendFeedback()" class="btn-red w-full py-2.5 rounded-xl text-xs font-bold">Enviar Relatório</button>
               </div>
             </div>
+
+            <!-- Sub-cortina: Lembretes de Pagamento (WhatsApp semiautomático) -->
+            <div class="bg-white/10 rounded-2xl overflow-hidden border border-white/30 mt-2" id="acc-a-reminders">
+              <button type="button" onclick="toggleAcc('acc-a-reminders')" class="w-full px-4 py-3 flex items-center justify-between text-left">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-base">📲</span>
+                  <div>
+                    <p class="font-bold text-white text-xs">Lembretes de Pagamento (WhatsApp)</p>
+                    <p class="text-[10px] text-white/75">Alunos no período de cobrança — clique para abrir o WhatsApp</p>
+                  </div>
+                </div>
+                <svg class="w-4 h-4 text-white chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+              <div class="accordion-content">
+                <div class="accordion-inner pt-3">
+                  <div id="adm-reminders-list" class="flex flex-wrap gap-2"></div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Cortina ADM 3: Pagamentos -->
+      <!-- Cortina ADM 3: Feriados -->
+      <div class="card-flag rounded-2xl overflow-hidden" id="acc-a-holidays">
+        <button onclick="toggleAcc('acc-a-holidays')" class="w-full px-5 py-4 flex items-center justify-between text-left">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-red-600 text-white border border-white/60 flex items-center justify-center font-bold">📌</span>
+            <div>
+              <p class="font-bold text-white text-sm">Feriados</p>
+              <p class="text-[11px] text-white/75">Destaque vermelho forte no calendário dos pais</p>
+            </div>
+          </div>
+          <svg class="w-5 h-5 text-white chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="accordion-content">
+          <div class="accordion-inner pt-4 space-y-3">
+            <form onsubmit="handleAddHoliday(event)" class="flex gap-2">
+              <input id="hol-date" type="date" required class="flex-1 bg-white/10 border border-white/40 rounded-xl px-3 py-2 text-xs text-white" />
+              <input id="hol-desc" type="text" placeholder="Nome (ex.: Natal)" class="flex-1 bg-white/10 border border-white/40 rounded-xl px-3 py-2 text-xs text-white placeholder-white/60" />
+              <button type="submit" class="btn-red text-xs font-bold px-3 rounded-xl">＋</button>
+            </form>
+            <div id="adm-holidays-list" class="space-y-1.5 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cortina ADM 4: Pagamentos -->
       <div class="card-flag rounded-2xl overflow-hidden" id="acc-a-pay">
         <button onclick="toggleAcc('acc-a-pay')" class="w-full px-5 py-4 flex items-center justify-between text-left">
           <div class="flex items-center gap-3">
@@ -491,8 +572,9 @@
       <div class="text-xs text-white/90 space-y-2.5 leading-relaxed">
         <p><strong>1. Desmarcações pelo(a) Aluno(a)</strong><br>• <strong>No dia da aula (&lt;24h):</strong> contabilizada como aula dada.<br>• <strong>Mais de 24h (saúde):</strong> o valor proporcional a 1 aula é abatido no próximo pacote.</p>
         <p><strong>2. Ausência do Professor</strong><br>• Por motivo pessoal: abatimento automático no próximo pacote.<br>• Por saúde: reposição em horário comum ou abatimento proporcional.</p>
-        <p><strong>3. Trancamento ou Cancelamento</strong><br>• Aviso prévio de <strong>30 dias</strong> antes do próximo ciclo. Avisos com o pacote já iniciado mantêm o valor vigente.</p>
-        <p><strong>4. Aceite e Registro</strong><br>• Válido conforme o CDC (Lei nº 8.078/90) e Código Civil. Ao aceitar, seu selo <strong>Ativo</strong> é liberado e a confirmação segue para o WhatsApp do professor.</p>
+        <p><strong>3. Feriados e Recessos</strong><br>• Em feriados nacionais, estaduais ou municipais, não haverá aula. Como o valor da mensalidade é fixo e garante a reserva do horário e o planejamento pedagógico do mês, não há abatimento nem reposição automática referente a dias de feriado.</p>
+        <p><strong>4. Trancamento ou Cancelamento</strong><br>• Aviso prévio de <strong>30 dias</strong> antes do próximo ciclo. Avisos com o pacote já iniciado mantêm o valor vigente.</p>
+        <p><strong>5. Aceite e Registro</strong><br>• Válido conforme o CDC (Lei nº 8.078/90) e Código Civil. Ao aceitar, seu selo <strong>Ativo</strong> é liberado e a confirmação segue para o WhatsApp do professor.</p>
       </div>
       <button onclick="acceptTerms()" class="btn-red w-full py-3 rounded-xl font-extrabold text-sm">
         Li e Concordo (Ativar &amp; Enviar WhatsApp)
@@ -506,7 +588,7 @@
         <h3 class="text-base font-bold text-white">Resumo das Regras</h3>
         <button onclick="closeModal('modal-terms-view')" class="text-white/80 text-2xl font-bold leading-none">&times;</button>
       </div>
-      <p class="text-xs text-white/90 leading-relaxed">• Desmarcação no dia (&lt;24h): aula dada.<br>• Desmarcação &gt;24h por saúde: abatimento proporcional.<br>• Falta do professor: abatimento automático (ou reposição em caso de saúde).<br>• Trancamento/cancelamento: aviso prévio de 30 dias.<br>• Seus dados nunca são compartilhados.</p>
+      <p class="text-xs text-white/90 leading-relaxed">• Desmarcação no dia (&lt;24h): aula dada.<br>• Desmarcação &gt;24h por saúde: abatimento proporcional.<br>• Falta do professor: abatimento automático (ou reposição em caso de saúde).<br>• Feriados: não haverá aula, sem abatimento na mensalidade.<br>• Trancamento/cancelamento: aviso prévio de 30 dias.<br>• Seus dados nunca são compartilhados.</p>
       <button onclick="downloadTermsPDF()" class="btn-red w-full py-2.5 rounded-xl text-xs font-bold">Baixar Termo Completo (PDF)</button>
     </div>
   </div>
@@ -590,7 +672,7 @@
     });
 
     // ======== ESTADO EM MEMÓRIA ========
-    let db = { students: [] };
+    let db = { students: [], holidays: {} };
     let loginRole = 'parent';
     let currentStudent = null;
     let calDate = new Date();
@@ -641,9 +723,21 @@
     function localYearMonth(d = new Date()) {
       return localISODate(d).slice(0, 7);
     }
+    function normalizePhoneBR(phone) {
+      const digits = String(phone || '').replace(/\D/g, '');
+      if (!digits) return '';
+      return digits.startsWith('55') ? digits : `55${digits}`;
+    }
 
     // ======== CARREGAR DADOS DO SUPABASE ========
-    async function loadStudentDetails(stRow, parentName) {
+    async function loadHolidays() {
+      const { data } = await sb.from('holidays').select('*').order('holiday_date', { ascending: true });
+      const map = {};
+      (data || []).forEach(h => { map[h.holiday_date] = h.description || 'Feriado'; });
+      db.holidays = map;
+    }
+
+    async function loadStudentDetails(stRow, parentName, parentPhone = '') {
       const [{ data: lessonsData }, { data: paymentsData }, { data: feedbacksData }] = await Promise.all([
         sb.from('lessons').select('*').eq('student_id', stRow.id),
         sb.from('payments').select('*').eq('student_id', stRow.id).order('month', { ascending: false }),
@@ -657,9 +751,11 @@
         id: stRow.id,
         parentId: stRow.parent_id,
         parentName: parentName || 'Responsável',
+        parentPhone: parentPhone || '',
         studentName: stRow.student_name,
         packageValue: Number(stRow.package_value),
         dueDay: stRow.payment_due_day,
+        classTime: stRow.class_time || '',
         weekdays: (stRow.class_weekdays || [1, 3]).filter(d => !UNAVAILABLE_WEEKDAYS.includes(d)),
         termsAccepted: !!stRow.terms_accepted,
         termsAcceptedAt: stRow.terms_accepted_at,
@@ -670,12 +766,18 @@
     }
 
     async function loadAllStudentsAdmin() {
-      const { data: stRows, error } = await sb.from('students').select('*').order('student_name');
+      const [{ data: stRows, error }, { data: profiles }, { data: contacts }] = await Promise.all([
+        sb.from('students').select('*').order('student_name'),
+        sb.from('profiles').select('id, full_name'),
+        sb.from('student_private_contacts').select('student_id, parent_phone'),
+        loadHolidays()
+      ]);
       if (error) { notify('Erro ao carregar alunos: ' + error.message, 'error'); return; }
-      const { data: profiles } = await sb.from('profiles').select('id, full_name');
       const pMap = {};
       (profiles || []).forEach(p => { pMap[p.id] = p.full_name; });
-      db.students = await Promise.all((stRows || []).map(r => loadStudentDetails(r, pMap[r.parent_id])));
+      const cMap = {};
+      (contacts || []).forEach(c => { cMap[c.student_id] = c.parent_phone; });
+      db.students = await Promise.all((stRows || []).map(r => loadStudentDetails(r, pMap[r.parent_id], cMap[r.id])));
     }
 
     // ======== LOGIN / LOGOUT ========
@@ -717,7 +819,9 @@
 
       if (!stRow) return notify('Nenhum aluno vinculado a este responsável.', 'error');
       clearLoginFields();
-      currentStudent = await loadStudentDetails(stRow, profile?.full_name);
+      await loadHolidays();
+      // Área do pai NÃO consulta student_private_contacts (protegido contra F12)
+      currentStudent = await loadStudentDetails(stRow, profile?.full_name, '');
       document.getElementById('view-landing').classList.add('hidden');
       document.getElementById('view-parent').classList.remove('hidden');
       renderParent();
@@ -761,13 +865,12 @@
       const doc = new jsPDF();
       const pageW = 210;
 
-      // Cabeçalho azul-marinho com faixa vermelha inferior
-      doc.setFillColor(10, 36, 99);
+      // Cabeçalho azul-marinho (#071946) integrado à logo
+      doc.setFillColor(7, 25, 70);
       doc.rect(0, 0, pageW, 50, 'F');
       doc.setFillColor(220, 38, 38);
       doc.rect(0, 50, pageW, 2.5, 'F');
 
-      // Logo centralizada no topo
       const logoData = await loadLogoDataUrl('appjudalogo.png');
       let textStartY = 22;
       if (logoData) {
@@ -822,22 +925,21 @@
       doc.text(privLines, 22, y + 7);
       y += 26;
 
-      // Helper para desenhar seções
       function addSection(title, items) {
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
+        doc.setFontSize(10.5);
         doc.setTextColor(10, 36, 99);
         doc.text(title, 18, y);
-        y += 6;
+        y += 5.5;
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(10);
+        doc.setFontSize(9.5);
         doc.setTextColor(30, 41, 59);
         items.forEach(item => {
           const lines = doc.splitTextToSize(item, 170);
-          doc.text(lines, 20, y, { lineHeightFactor: 1.4 });
-          y += lines.length * 5.8 + 1.5;
+          doc.text(lines, 20, y, { lineHeightFactor: 1.38 });
+          y += lines.length * 5.4 + 1.2;
         });
-        y += 4;
+        y += 3.5;
       }
 
       addSection('1. Desmarcações pelo(a) Aluno(a)', [
@@ -850,30 +952,33 @@
         '• Por saúde: reposição em horário comum ou abatimento proporcional.'
       ]);
 
-      addSection('3. Trancamento ou Cancelamento', [
+      addSection('3. Feriados e Recessos', [
+        '• Em feriados nacionais, estaduais ou municipais, não haverá aula.',
+        '• Como o valor da mensalidade é fixo e garante a reserva do horário e o planejamento pedagógico do mês, não há abatimento nem reposição automática referente a dias de feriado.'
+      ]);
+
+      addSection('4. Trancamento ou Cancelamento', [
         '• Aviso prévio de 30 dias antes do próximo ciclo.',
         '• Avisos realizados com o pacote já iniciado mantêm o valor vigente.'
       ]);
 
-      addSection('4. Aceite e Registro Legal', [
+      addSection('5. Aceite e Registro Legal', [
         '• Válido conforme o Código de Defesa do Consumidor (CDC — Lei nº 8.078/90) e o Código Civil.',
         '• Ao aceitar no aplicativo, o selo Ativo é liberado e a confirmação segue para o WhatsApp do professor.'
       ]);
 
-      // Caixa de Registro do Aceite
       y += 2;
       doc.setFillColor(241, 245, 249);
       doc.setDrawColor(203, 213, 225);
-      doc.roundedRect(16, y, 178, 18, 2.5, 2.5, 'FD');
+      doc.roundedRect(16, y, 178, 16, 2.5, 2.5, 'FD');
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10);
+      doc.setFontSize(9.5);
       doc.setTextColor(10, 36, 99);
       const dtAceite = currentStudent.termsAcceptedAt
         ? new Date(currentStudent.termsAcceptedAt).toLocaleString('pt-BR')
         : '—';
-      doc.text(`Aceite registrado digitalmente em: ${dtAceite}`, pageW / 2, y + 11, { align: 'center' });
+      doc.text(`Aceite registrado digitalmente em: ${dtAceite}`, pageW / 2, y + 10, { align: 'center' });
 
-      // Assinatura
       const sigY = 258;
       doc.setDrawColor(10, 36, 99);
       doc.setLineWidth(0.5);
@@ -901,6 +1006,15 @@
       const p = st.payments.find(x => x.month === ym);
       if (p && p.status === 'paid') return false;
       return new Date().getDate() > st.dueDay;
+    }
+
+    function isStudentInReminderPeriod(st) {
+      const ym = localYearMonth();
+      const p = st.payments.find(x => x.month === ym);
+      if (p && p.status === 'paid') return false;
+      const today = new Date().getDate();
+      // Em atraso ou faltando 5 dias ou menos para o vencimento
+      return today >= (st.dueDay - 5);
     }
 
     function renderParent() {
@@ -942,39 +1056,70 @@
     function changeMonth(delta) { calDate.setMonth(calDate.getMonth() + delta); renderParentCalendar(); }
     function renderParentCalendar() {
       const y = calDate.getFullYear(), m = calDate.getMonth();
+      const ymPrefix = `${y}-${String(m + 1).padStart(2, '0')}`;
       document.getElementById('cal-month-label').textContent = calDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-      const firstDayWd = new Date(y, m, 1).getDay(); // 0=Dom, 1=Seg ... 6=Sab
+      const firstDayWd = new Date(y, m, 1).getDay();
       const days = new Date(y, m + 1, 0).getDate();
       const todayIso = localISODate();
       const grid = document.getElementById('p-cal-grid');
       grid.innerHTML = '';
 
-      // Offset alinhado à Segunda-feira (grade de 6 colunas: Seg a Sáb)
       const offset = firstDayWd === 0 ? 0 : firstDayWd - 1;
       for (let i = 0; i < offset; i++) grid.innerHTML += `<div class="cal-day muted"></div>`;
 
+      const monthHolidays = [];
       for (let d = 1; d <= days; d++) {
         const dt = new Date(y, m, d);
         const wd = dt.getDay();
+        const iso = localISODate(dt);
+        const isHoliday = !!db.holidays[iso];
+        if (isHoliday && iso.startsWith(ymPrefix)) {
+          monthHolidays.push({ iso, label: db.holidays[iso] });
+        }
         if (wd === 0) continue; // Domingo não aparece no calendário
 
-        const iso = localISODate(dt);
         const isUnavailable = UNAVAILABLE_WEEKDAYS.includes(wd);
-        const isClass = !isUnavailable && currentStudent.weekdays.includes(wd);
+        const isClass = !isUnavailable && !isHoliday && currentStudent.weekdays.includes(wd);
         const l = currentStudent.lessons[iso];
         let cls = 'cal-day';
-        if (isUnavailable) cls += ' unavailable';
-        else if (iso === todayIso) cls += ' today';
-        else if (l?.status === 'given') cls += ' given';
-        else if (l?.status?.startsWith('cancelled')) cls += ' cancelled';
-        else if (isClass) cls += ' class-day';
-        const titleAttr = isUnavailable ? 'title="Dia indisponível"' : '';
-        const clickAttr = isClass ? `onclick="openCancelModal('${iso}')"` : '';
+        let titleAttr = '';
+        let clickAttr = '';
+
+        if (isHoliday) {
+          cls += ' holiday';
+          titleAttr = `title="Feriado: ${db.holidays[iso]}"`;
+          clickAttr = `onclick="notify('Não haverá aula no dia ${fmtDateBR(iso)} por ser feriado (${db.holidays[iso]}).', 'info')"`;
+        } else if (isUnavailable) {
+          cls += ' unavailable';
+          titleAttr = 'title="Dia indisponível"';
+        } else if (iso === todayIso) {
+          cls += ' today';
+          if (isClass) clickAttr = `onclick="openCancelModal('${iso}')"`;
+        } else if (l?.status === 'given') {
+          cls += ' given';
+        } else if (l?.status?.startsWith('cancelled')) {
+          cls += ' cancelled';
+        } else if (isClass) {
+          cls += ' class-day';
+          clickAttr = `onclick="openCancelModal('${iso}')"`;
+        }
         grid.innerHTML += `<div class="${cls}" ${titleAttr} ${clickAttr}>${d}</div>`;
+      }
+
+      const noticeEl = document.getElementById('p-holiday-notice');
+      if (monthHolidays.length) {
+        noticeEl.classList.remove('hidden');
+        noticeEl.innerHTML = monthHolidays
+          .map(h => `• <strong>${fmtDateBR(h.iso)}</strong>: Não haverá aula por ser feriado (${h.label}).`)
+          .join('<br>');
+      } else {
+        noticeEl.classList.add('hidden');
+        noticeEl.innerHTML = '';
       }
     }
 
     function openCancelModal(iso) {
+      if (db.holidays[iso]) return notify('Não haverá aula neste dia por ser feriado.', 'info');
       const wd = new Date(iso + 'T12:00:00').getDay();
       if (UNAVAILABLE_WEEKDAYS.includes(wd)) return notify('Este dia está indisponível.', 'info');
       selectedCancelDate = iso;
@@ -1049,13 +1194,12 @@
       const doc = new jsPDF();
       const pageW = 210;
 
-      // Cabeçalho azul-marinho com faixa vermelha inferior
-      doc.setFillColor(10, 36, 99);
+      // Cabeçalho azul-marinho (#071946) integrado à logo
+      doc.setFillColor(7, 25, 70);
       doc.rect(0, 0, pageW, 56, 'F');
       doc.setFillColor(220, 38, 38);
       doc.rect(0, 56, pageW, 2.5, 'F');
 
-      // Logo centralizada no topo
       const logoData = await loadLogoDataUrl('appjudalogo.png');
       let textStartY = 24;
       if (logoData) {
@@ -1071,7 +1215,6 @@
       doc.setTextColor(252, 165, 165);
       doc.text('ENGLISH COACH', pageW / 2, textStartY + 6, { align: 'center' });
 
-      // Título do recibo
       doc.setTextColor(10, 36, 99);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(16);
@@ -1081,7 +1224,6 @@
       doc.setLineWidth(0.8);
       doc.line(70, 82, 140, 82);
 
-      // Caixa de destaque com o valor
       doc.setFillColor(241, 245, 249);
       doc.setDrawColor(10, 36, 99);
       doc.setLineWidth(0.5);
@@ -1097,7 +1239,6 @@
       doc.setFontSize(22);
       doc.text(fmtMoney(p.amount), pageW / 2, 112, { align: 'center' });
 
-      // Texto principal centralizado e maior
       const dtStr = new Date(p.paidAt).toLocaleString('pt-BR');
       const refStr = monthLabel(p.month);
 
@@ -1114,7 +1255,6 @@
       doc.setTextColor(71, 85, 105);
       doc.text('Pagamento confirmado e quitado integralmente para o período acima.', pageW / 2, yAposCorpo, { align: 'center' });
 
-      // Resumo estruturado centralizado
       const boxY = yAposCorpo + 14;
       doc.setFillColor(248, 250, 252);
       doc.setDrawColor(203, 213, 225);
@@ -1139,7 +1279,6 @@
         rowY += 8;
       });
 
-      // Assinatura centralizada
       const sigY = 250;
       doc.setDrawColor(10, 36, 99);
       doc.setLineWidth(0.5);
@@ -1153,7 +1292,6 @@
       doc.setTextColor(100, 116, 139);
       doc.text('Teacher Judá — English Coach • Aracaju, SE', pageW / 2, sigY + 13, { align: 'center' });
 
-      // Rodapé discreto
       doc.setFontSize(8.5);
       doc.setTextColor(148, 163, 184);
       doc.text('Recibo emitido digitalmente pelo aplicativo Teacher Judá.', pageW / 2, 286, { align: 'center' });
@@ -1163,7 +1301,64 @@
     }
 
     // ======== RENDER ÁREA ADM ========
+    function renderTodayClasses() {
+      const now = new Date();
+      const todayIso = localISODate(now);
+      const todayWd = now.getDay();
+      const dayLabel = now.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+      document.getElementById('adm-today-subtitle').textContent = `Agenda de ${dayLabel}`;
+      const wrap = document.getElementById('adm-today-table-wrap');
+
+      if (db.holidays[todayIso]) {
+        wrap.innerHTML = `<div class="p-3 rounded-xl bg-red-600/30 border border-red-300 text-xs text-white font-semibold text-center">Hoje é feriado (${db.holidays[todayIso]}) — não há aulas agendadas.</div>`;
+        return;
+      }
+
+      const todayList = db.students
+        .filter(s => s.weekdays.includes(todayWd))
+        .sort((a, b) => (a.classTime || '99:99').localeCompare(b.classTime || '99:99'));
+
+      if (!todayList.length) {
+        wrap.innerHTML = `<p class="text-xs text-white/75 text-center py-2">Nenhuma aula agendada para hoje.</p>`;
+        return;
+      }
+
+      wrap.innerHTML = `
+        <div class="overflow-hidden rounded-xl border border-white/30">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-white/15 text-white uppercase tracking-wider text-[10px]">
+              <tr>
+                <th class="px-3.5 py-2.5 font-bold">Nome do aluno</th>
+                <th class="px-3.5 py-2.5 font-bold text-right">Horário</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/15">
+              ${todayList.map(s => `
+                <tr class="bg-white/5 hover:bg-white/10">
+                  <td class="px-3.5 py-2.5 font-semibold text-white">${s.studentName}</td>
+                  <td class="px-3.5 py-2.5 font-bold text-red-300 text-right">${s.classTime || '—'}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function sendPaymentReminderWhatsApp(studentId) {
+      const st = db.students.find(s => s.id === studentId);
+      if (!st) return;
+      const phone = normalizePhoneBR(st.parentPhone);
+      if (!phone) return notify('Cadastre o número de WhatsApp do pai no detalhe do aluno primeiro.', 'info');
+      const msg = encodeURIComponent(
+        `Olá, ${st.parentName}! Tudo bem? 😄\n\n` +
+        `Passando com o *English Coach Reminder* do dia: a mensalidade das aulas de ${st.studentName} está no período de pagamento! 🇺🇸📚\n\n` +
+        `É só *acessar o aplicativo e realizar o pagamento por lá*. Qualquer dúvida, estou à disposição! *Thank you!* 🚀`
+      );
+      window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+    }
+
     function renderAdmin() {
+      renderTodayClasses();
+
       let total24h = 0;
       db.students.forEach(s => Object.values(s.lessons).forEach(l => { if (l.status === 'cancelled_24h') total24h++; }));
       const pill = document.getElementById('adm-notif-pill');
@@ -1176,6 +1371,25 @@
             ${s.studentName}
           </button>`).join('')
         : '<p class="text-xs text-white/75">Nenhum aluno cadastrado ainda.</p>';
+
+      // Cortina de lembretes de pagamento (WhatsApp)
+      const reminders = db.students.filter(s => isStudentInReminderPeriod(s));
+      document.getElementById('adm-reminders-list').innerHTML = reminders.length
+        ? reminders.map(s => `
+          <button type="button" onclick="sendPaymentReminderWhatsApp('${s.id}')" class="btn-red px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+            <span>📲</span> ${s.studentName}
+          </button>`).join('')
+        : '<p class="text-xs text-white/75">Nenhum aluno no período de lembrete agora.</p>';
+
+      // Lista de feriados
+      const holKeys = Object.keys(db.holidays).sort();
+      document.getElementById('adm-holidays-list').innerHTML = holKeys.length
+        ? holKeys.map(d => `
+          <div class="bg-white/10 rounded-xl px-3 py-2 flex items-center justify-between border border-white/25">
+            <span><strong class="text-red-300">${fmtDateBR(d)}</strong> — ${db.holidays[d]}</span>
+            <button type="button" onclick="deleteHoliday('${d}')" class="text-red-300 hover:text-white font-bold text-sm leading-none px-1">&times;</button>
+          </div>`).join('')
+        : '<p class="text-white/70">Nenhum feriado cadastrado.</p>';
 
       const ym = localYearMonth();
       document.getElementById('adm-payments-list').innerHTML = db.students.length
@@ -1200,6 +1414,27 @@
         : '<p class="text-xs text-white/75">Nenhum aluno cadastrado ainda.</p>';
     }
 
+    async function handleAddHoliday(e) {
+      e.preventDefault();
+      const d = document.getElementById('hol-date').value;
+      const desc = document.getElementById('hol-desc').value.trim() || 'Feriado';
+      if (!d) return;
+      const { error } = await sb.from('holidays').upsert({ holiday_date: d, description: desc }, { onConflict: 'holiday_date' });
+      if (error) return notify('Erro ao salvar feriado: ' + error.message, 'error');
+      db.holidays[d] = desc;
+      e.target.reset();
+      renderAdmin();
+      notify('Feriado adicionado!', 'success');
+    }
+
+    async function deleteHoliday(d) {
+      const { error } = await sb.from('holidays').delete().eq('holiday_date', d);
+      if (error) return notify('Erro ao remover feriado: ' + error.message, 'error');
+      delete db.holidays[d];
+      renderAdmin();
+      notify('Feriado removido.', 'info');
+    }
+
     async function handleAddStudent(e) {
       e.preventDefault();
       const btn = document.getElementById('btn-save-student');
@@ -1207,11 +1442,13 @@
 
       const parentName = document.getElementById('new-parent').value.trim();
       const studentName = document.getElementById('new-student').value.trim();
+      const parentPhone = document.getElementById('new-phone').value.trim();
       let email = document.getElementById('new-email').value.trim().toLowerCase();
       if (!email.includes('@')) email = `${email}@adm.com`;
       const password = document.getElementById('new-pass').value;
       const packageValue = Number(document.getElementById('new-value').value);
       const dueDay = Number(document.getElementById('new-due').value);
+      const classTime = document.getElementById('new-time').value;
       const wks = Array.from(document.querySelectorAll('input[name="wk"]:checked'))
         .map(c => Number(c.value))
         .filter(d => !UNAVAILABLE_WEEKDAYS.includes(d));
@@ -1225,18 +1462,29 @@
       const parentId = authData.user.id;
       await sb.from('profiles').upsert({ id: parentId, full_name: parentName, role: 'parent' });
 
-      const { error: stErr } = await sb.from('students').insert({
+      const { data: stInserted, error: stErr } = await sb.from('students').insert({
         parent_id: parentId,
         student_name: studentName,
         package_value: packageValue,
         payment_due_day: dueDay,
+        class_time: classTime,
         class_weekdays: classWeekdays,
         terms_accepted: false
-      });
+      }).select().single();
+
+      if (stErr) {
+        btn.disabled = false; btn.textContent = 'Salvar Cadastro';
+        return notify('Erro ao salvar aluno: ' + stErr.message, 'error');
+      }
+
+      if (parentPhone && stInserted?.id) {
+        await sb.from('student_private_contacts').upsert({
+          student_id: stInserted.id,
+          parent_phone: parentPhone
+        }, { onConflict: 'student_id' });
+      }
 
       btn.disabled = false; btn.textContent = 'Salvar Cadastro';
-      if (stErr) return notify('Erro ao salvar aluno: ' + stErr.message, 'error');
-
       e.target.reset();
       await loadAllStudentsAdmin();
       renderAdmin();
@@ -1250,17 +1498,24 @@
       if (!st) return;
       document.getElementById('adm-student-detail').classList.remove('hidden');
       document.getElementById('adm-sel-name').textContent = `${st.studentName} — Resp.: ${st.parentName}`;
+      document.getElementById('adm-edit-phone').value = st.parentPhone || '';
+      document.getElementById('adm-edit-time').value = st.classTime || '';
       const c24 = Object.values(st.lessons).filter(l => l.status === 'cancelled_24h').length;
       document.getElementById('adm-sel-cancel-count').textContent = `${c24} >24h`;
       const now = new Date();
       const start = new Date(now); start.setDate(now.getDate() - now.getDay());
       const names = ['D','S','T','Q','Q','S','S'];
       let html = '';
-      for (let i = 1; i <= 6; i++) { // De segunda (1) a sábado (6) — domingo oculto
+      for (let i = 1; i <= 6; i++) {
         const d = new Date(start); d.setDate(start.getDate() + i);
         const iso = localISODate(d);
         const isUnavailable = UNAVAILABLE_WEEKDAYS.includes(i);
+        const isHoliday = !!db.holidays[iso];
         const l = st.lessons[iso];
+        if (isHoliday) {
+          html += `<button disabled title="Feriado: ${db.holidays[iso]}" class="rounded-xl py-2 text-xs bg-red-600 text-white border border-white/60 font-bold cursor-not-allowed"><div>${names[i]}</div><div>${d.getDate()}</div></button>`;
+          continue;
+        }
         if (isUnavailable) {
           html += `<button disabled title="Indisponível" class="rounded-xl py-2 text-xs bg-white/5 text-white/35 border border-white/15 line-through cursor-not-allowed"><div>${names[i]}</div><div>${d.getDate()}</div></button>`;
           continue;
@@ -1274,7 +1529,6 @@
       }
       document.getElementById('adm-week-grid').innerHTML = html;
 
-      // Atualiza destaque visual do botão do aluno selecionado
       document.querySelectorAll('#adm-student-buttons button').forEach(btn => {
         const isSelected = btn.textContent.trim() === st.studentName;
         btn.classList.toggle('ring-2', isSelected);
@@ -1282,6 +1536,24 @@
         btn.classList.toggle('shadow-lg', isSelected);
         btn.classList.toggle('opacity-85', !isSelected);
       });
+    }
+
+    async function saveStudentContactAndTime() {
+      const st = db.students.find(s => s.id === admSelectedStudentId);
+      if (!st) return;
+      const phone = document.getElementById('adm-edit-phone').value.trim();
+      const time = document.getElementById('adm-edit-time').value;
+
+      const [{ error: errTime }, { error: errPhone }] = await Promise.all([
+        sb.from('students').update({ class_time: time }).eq('id', st.id),
+        sb.from('student_private_contacts').upsert({ student_id: st.id, parent_phone: phone }, { onConflict: 'student_id' })
+      ]);
+      if (errTime || errPhone) return notify('Erro ao salvar: ' + (errTime?.message || errPhone?.message), 'error');
+
+      st.classTime = time;
+      st.parentPhone = phone;
+      renderTodayClasses();
+      notify('Telefone e horário atualizados!', 'success');
     }
 
     function openDeleteModal(id) {
@@ -1385,7 +1657,7 @@
       const end = document.getElementById('pdf-end').value;
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF();
-      doc.setFillColor(10, 36, 99);
+      doc.setFillColor(7, 25, 70);
       doc.rect(0, 0, 210, 30, 'F');
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(15); doc.setFont('helvetica', 'bold');
